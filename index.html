@@ -1649,17 +1649,6 @@ function checkObject(o, M) {
                                        : f(o, '03', { severity: 'error', kind: 'Нет ПЭК', doc: o.on ? 'ONVOS' : 'DPNVOS', message: `Отчёт ПЭК за ${Y} по объекту не найден` }));
     else if (dupReports(o.pk.reports)) out.push(f(o, '03', { severity: 'warning', doc: 'PEK', row: o.pk.rep.firstRow, message: `Несколько отчётов ПЭК за ${Y}: № ${repNos(o.pk.reports).join(', ')}; в сверке используется № ${o.pk.rep.no}` }));
   }
-  /* 03б — III категория ВЫБРОСЫ: фактический выброс ПЭК (X) ↔ мощность реестра ОНВОС (AD); сумма по источникам, допуск ≥5% */
-  if (cat === 'III' && o.pk && o.on) for (const [z, pe] of o.pk.rep.zv) {
-    if (!pe.air || !pe.hasMass) continue;
-    const oe = o.on.zv.get(z); if (!oe || !oe.src) continue;
-    const ps = [...oe.src.values()].filter(x => x.power != null);
-    if (!ps.length) continue;
-    const onP = ps.reduce((a, x) => a + x.power, 0);
-    const lim = Math.max(tol, Math.abs(onP) * 0.05);
-    const dd = pe.mass - onP;
-    if (Math.abs(dd) > lim) out.push(f(o, '05', { zvCode: pe.code, zvName: pe.name, zvKey: z, severity: 'warning', kind: 'ПЭК ≠ реестр', kindCls: 'k-low', message: `ПЭК ${fmtNum(pe.mass)} ≠ реестр (мощность) ${fmtNum(onP)}` }));
-  }
   /* 04 — состав веществ */
   for (const [d, e] of Object.entries(o.empty)) if (d !== 'PEK') for (const row of e.slice(0, 50))
     out.push(f(o, '04', { severity: 'error', doc: d, row, kind: 'Пусто', message: `${short(d)}: масса указана, код ЗВ пусто` }));
