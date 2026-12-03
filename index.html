@@ -1539,7 +1539,8 @@ function valsOf(o, P, z) {
     v.DPNVOS_VRV = !dz ? (v.DPNVOS.t === 'miss' ? { t: 'miss' } : { t: 'na' }) : dz.hasVrv ? { t: 'num', n: dz.vrv } : { t: 'na' };
     v.DPNVOS_OVER = !dz ? (v.DPNVOS.t === 'miss' ? { t: 'miss' } : { t: 'na' }) : dz.hasOver ? { t: 'num', n: dz.over } : { t: 'na' }; }
   /* ПЭК — справочно (не участвует в сверке): берётся отчёт ПЭК объекта за год */
-  if (!o.pk) v.PEK = o.cat === 'III' ? { t: 'miss' } : { t: 'na' };
+  if (o.cat !== 'III') v.PEK = { t: 'na' };
+  else if (!o.pk) v.PEK = { t: 'miss' };
   else { const e = o.pk.rep.zv.get(z); v.PEK = !e ? (waterOnly(P, z) && !slotOf('PEK_W')?.records ? { t: 'na' } : { t: 'miss' }) : (e.massEmpty && !e.hasMass) ? { t: 'empty' } : { t: 'num', n: e.mass }; }
   const on = has('ONVOS');
   /* мощность г/с из реестра — для сравнения с фактическим выбросом г/с из ПЭК (справочно, у всех категорий) */
@@ -1552,7 +1553,7 @@ const srcKeys = (a, b) => [...new Set([...(a?.src?.keys() || []), ...(b?.src?.ke
 const listMsg = (arr, n = 6) => arr.slice(0, n).join('; ') + (arr.length > n ? `; и ещё ${arr.length - n}` : '');
 /* строки по источникам для вещества: реестр (AE т/г, AD г/с), ДВОС (т/г), ПЭК (г/с, максимум замеров) */
 function srcRowsOf(o, P, z, tol) {
-  const g = d => d === 'PEK' ? (o.pk ? [d, o.pk.rep.zv] : null) : P.find(x => x[0] === d), on = g('ONVOS')?.[1].get(z), dv = g('DVOS')?.[1].get(z), pk = g('PEK')?.[1].get(z);
+  const g = d => d === 'PEK' ? (o.cat === 'III' && o.pk ? [d, o.pk.rep.zv] : null) : P.find(x => x[0] === d), on = g('ONVOS')?.[1].get(z), dv = g('DVOS')?.[1].get(z), pk = g('PEK')?.[1].get(z);
   const dvShow = dv ?? (o.dv && !g('DVOS') ? o.dv.rep.zv.get(z) : undefined);   // ДВОС у объектов не II категории — только показать
   const dpZ = g('DPNVOS')?.[1].get(z);
   if (!hasSrc(on) && !hasSrc(dvShow) && !hasSrc(pk) && !hasSrc(dpZ)) return null;
@@ -1781,7 +1782,7 @@ const TCOLS = [['ONVOS', 'ОНВОС AE, т'], ['DPNVOS', 'ДПНВОС V, т'],
 /* ПЭК — только факт наличия отчёта за год: зелёная галочка / красный крестик */
 const ynCell = v => `<span class="yn ${v ? 'y' : 'n'}" title="${v ? 'Отчёт ПЭК за год есть' : 'Отчёта ПЭК за год нет'}">${v ? '✓' : '✗'}</span>`;
 function totalsOf(o) {
-  const src = { ONVOS: o.on?.zv, DPNVOS: o.dp?.rep.zv, DVOS: o.dv?.rep.zv, ONVOS_P: o.on?.zv, PEK: o.pk?.rep.zv };
+  const src = { ONVOS: o.on?.zv, DPNVOS: o.dp?.rep.zv, DVOS: o.dv?.rep.zv, ONVOS_P: o.on?.zv, PEK: o.cat === 'III' ? o.pk?.rep.zv : null };
   const val = { ONVOS: e => e.hasMass ? e.mass : null, DPNVOS: e => e.hasTotal ? e.total : e.hasMass ? e.mass : null, DVOS: e => e.hasMass ? e.mass : null, ONVOS_P: e => e.hasPower ? e.power : null, PEK: e => e.hasMass ? e.mass : null };
   const zv = new Map();
   for (const [d] of TCOLS) if (src[d]) for (const [z, e] of src[d]) {
