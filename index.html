@@ -1373,6 +1373,7 @@ function analyze(S) {
     let s = onByCode.get(code); if (!s) onByCode.set(code, s = new Set()); s.add(normInn(r.inn));
     const o = get(r);
     if (!o.on) o.on = { cat: catNorm(r.category), dateIn: toDate(r.dateIn), dateOut: toDate(r.dateOut), dateUpd: null, zv: new Map() };
+    o.onInn = normInn(r.inn);   /* ИНН по реестру ОНВОС */
     const du = toDate(r.dateUpd); if (du && (!o.on.dateUpd || du > o.on.dateUpd)) o.on.dateUpd = du;
     addZv(o.on.zv, r, o, 'ONVOS', D.ONVOS.map.sourceType != null ? impOfText(r.sourceType) : '');
   }
@@ -1381,6 +1382,7 @@ function analyze(S) {
       if (!norm(r.objectCode)) continue;
       const o = get(r);
       if (!o.dp) o.dp = { cat: catNorm(r.category), reports: new Map() };
+      o.inn = normInn(r.inn);   /* ИНН берём из декларации */
       const imp = r._imp || (D.DPNVOS.map.section != null ? impOfText(r.section) : '');
       const k = norm(r.reportNo) + '|' + imp;
       let R = o.dp.reports.get(k);
@@ -1529,6 +1531,7 @@ function valsOf(o, P, z) {
      (например, ДВОС у объекта III категории) — вместо прочерка видно число */
   const v = {}, has = d => P.find(x => x[0] === d), own = { DPNVOS: o.dp?.rep.zv, ONVOS: o.on?.zv, DVOS: o.dv?.rep.zv };
   for (const d of ['DPNVOS', 'ONVOS', 'DVOS']) {
+    if (d === 'DVOS' && o.cat !== 'II') { v[d] = { t: 'na' }; continue; }
     const p = has(d), zv = p ? p[1] : own[d];
     if (!zv) { v[d] = { t: 'na' }; continue; }
     const e = zv.get(z);
@@ -1554,7 +1557,7 @@ const listMsg = (arr, n = 6) => arr.slice(0, n).join('; ') + (arr.length > n ? `
 /* строки по источникам для вещества: реестр (AE т/г, AD г/с), ДВОС (т/г), ПЭК (г/с, максимум замеров) */
 function srcRowsOf(o, P, z, tol) {
   const g = d => d === 'PEK' ? (o.cat === 'III' && o.pk ? [d, o.pk.rep.zv] : null) : P.find(x => x[0] === d), on = g('ONVOS')?.[1].get(z), dv = g('DVOS')?.[1].get(z), pk = g('PEK')?.[1].get(z);
-  const dvShow = dv ?? (o.dv && !g('DVOS') ? o.dv.rep.zv.get(z) : undefined);   // ДВОС у объектов не II категории — только показать
+  const dvShow = dv;   // ДВОС — только для II категории
   const dpZ = g('DPNVOS')?.[1].get(z);
   if (!hasSrc(on) && !hasSrc(dvShow) && !hasSrc(pk) && !hasSrc(dpZ)) return null;
   const keys = [...new Set([on, dvShow, pk, dpZ].flatMap(e => e?.src ? [...e.src.keys()] : []))].sort(srcCmp);
@@ -1644,6 +1647,7 @@ function checkObject(o, M) {
                              : { severity: 'error', doc: src, row, kind: 'Нет в реестре', message: 'Объект не найден в реестре ОНВОС' }));
   } else {
     if (o.dp && o.dp.cat && ['I', 'II', 'III', 'IV'].includes(o.dp.cat) && o.dp.cat !== o.on.cat) out.push(f(o, '02', { severity: 'warning', doc: 'DPNVOS', kind: 'Категория', message: `В ДПНВОС категория ${o.dp.cat}, в реестре ${o.on.cat || 'не указана'}` }));
+    if (o.dp && o.onInn && o.inn !== o.onInn) out.push(f(o, '02', { severity: 'warning', doc: 'DPNVOS', kind: 'ИНН', kindCls: 'k-low', message: `ИНН в декларации ${o.inn} отличается от реестра ${o.onInn}` }));
     if (!o.active && (o.dp || o.dv || o.pk)) out.push(f(o, '02', { severity: 'warning', doc: 'ONVOS', message: `Объект исключён из реестра ${fmtDate(o.on.dateOut)}, до отчётного года, но есть в ${o.dp ? 'ДПНВОС' : o.dv ? 'ДВОС' : 'ПЭК'}` }));
   }
   /* 03 — ДВОС (II) / ПЭК (III) */
@@ -1782,7 +1786,7 @@ const TCOLS = [['ONVOS', 'ОНВОС AE, т'], ['DPNVOS', 'ДПНВОС V, т'],
 /* ПЭК — только факт наличия отчёта за год: зелёная галочка / красный крестик */
 const ynCell = v => `<span class="yn ${v ? 'y' : 'n'}" title="${v ? 'Отчёт ПЭК за год есть' : 'Отчёта ПЭК за год нет'}">${v ? '✓' : '✗'}</span>`;
 function totalsOf(o) {
-  const src = { ONVOS: o.on?.zv, DPNVOS: o.dp?.rep.zv, DVOS: o.dv?.rep.zv, ONVOS_P: o.on?.zv, PEK: o.cat === 'III' ? o.pk?.rep.zv : null };
+  const src = { ONVOS: o.on?.zv, DPNVOS: o.dp?.rep.zv, DVOS: o.cat === 'II' ? o.dv?.rep.zv : null, ONVOS_P: o.on?.zv, PEK: o.cat === 'III' ? o.pk?.rep.zv : null };
   const val = { ONVOS: e => e.hasMass ? e.mass : null, DPNVOS: e => e.hasTotal ? e.total : e.hasMass ? e.mass : null, DVOS: e => e.hasMass ? e.mass : null, ONVOS_P: e => e.hasPower ? e.power : null, PEK: e => e.hasMass ? e.mass : null };
   const zv = new Map();
   for (const [d] of TCOLS) if (src[d]) for (const [z, e] of src[d]) {
@@ -1792,7 +1796,7 @@ function totalsOf(o) {
     if (d === 'ONVOS_P' && !e.hasPower) continue;
     const n = val[d](e); x.v[d] = n == null ? (x.v[d] ?? 'empty') : (typeof x.v[d] === 'number' ? x.v[d] : 0) + n;
   }
-  return { has: Object.fromEntries(TCOLS.map(([d]) => [d, !!src[d]])), pek: !!o.pk, zv: [...zv.values()] };
+  return { has: Object.fromEntries(TCOLS.map(([d]) => [d, !!src[d]])), pek: o.cat === 'III' && !!o.pk, zv: [...zv.values()] };
 }
 /* сводит «Общие данные» по набору объектов: итог + разбивка по веществам */
 function aggTotals(objs, impF) {
@@ -1824,10 +1828,10 @@ function summarizeObjects(M, findings) {
     if (o.cat === 'II') third = o.dv ? VALID[o.dv.rep.valid] : ['fail', 'нет ДВОС'];
     else if (o.cat === 'III') third = o.pk ? ['ok', 'ПЭК есть'] : ['fail', 'нет ПЭК'];
     else if (o.cat === 'IV') third = M.innHas13.get(o.inn) ? ['warnp', 'IV обязательна'] : ['skip', 'IV не обязательна'];
-    return { key: o.key, code: o.code, inn: o.inn, name: o.name, org: o.org, cat: o.cat, decls: o.decls, inReg: !!o.on, regCat: o.on?.cat || '', dateOut: o.on?.dateOut || null, dateUpd: o.on?.dateUpd || null,
-      dpNo: o.dp ? repNos(o.dp.reports).join(', ') : '', third, dvNo: o.dv?.rep.no || '', dvDate: o.dv?.rep.date || null, dvUntil: o.dv?.rep.until || null, pkNo: o.pk?.rep.no || '',
-      zv: { DPNVOS: o.dp ? o.dp.rep.zv.size : null, ONVOS: o.on ? o.on.zv.size : null, DVOS: o.dv ? o.dv.rep.zv.size : null, PEK: o.pk ? o.pk.rep.zv.size : null },
-      hasPek: !!o.pk, errors: c.e, warnings: c.w, tot: totalsOf(o) };
+    return { key: o.key, code: o.code, inn: o.inn, onInn: o.onInn || null, innDiff: !!(o.onInn && o.inn !== o.onInn), name: o.name, org: o.org, cat: o.cat, decls: o.decls, inReg: !!o.on, regCat: o.on?.cat || '', dateOut: o.on?.dateOut || null, dateUpd: o.on?.dateUpd || null,
+      dpNo: o.dp ? repNos(o.dp.reports).join(', ') : '', third, dvNo: o.cat === 'II' ? (o.dv?.rep.no || '') : '', dvDate: o.cat === 'II' ? (o.dv?.rep.date || null) : null, dvUntil: o.cat === 'II' ? (o.dv?.rep.until || null) : null, pkNo: o.cat === 'III' ? (o.pk?.rep.no || '') : '',
+      zv: { DPNVOS: o.dp ? o.dp.rep.zv.size : null, ONVOS: o.on ? o.on.zv.size : null, DVOS: o.cat === 'II' && o.dv ? o.dv.rep.zv.size : null, PEK: o.cat === 'III' && o.pk ? o.pk.rep.zv.size : null },
+      hasPek: o.cat === 'III' && !!o.pk, errors: c.e, warnings: c.w, tot: totalsOf(o) };
   });
 }
 
@@ -2491,7 +2495,7 @@ function renderTable() {
     if (!list.length) { $('#findings').innerHTML = '<div class="empty">Под фильтр ничего не попало.</div>'; return; }
     const shown = list.slice(0, 1500);
     $('#findings').innerHTML = `<table class="ftbl"><thead><tr><th>Объект</th><th>Реестр</th><th>Декларация</th><th>ДВОС / ПЭК / IV</th><th title="Число веществ: ДПНВОС / ОНВОС / ДВОС / ПЭК">ЗВ: ДП/ОН/ДВ/ПЭК</th><th>Итог</th></tr></thead><tbody>
-      ${shown.map(o => `<tr class="rowlink" data-act="obj" data-id="${esc(o.key)}" tabindex="0" title="Открыть вещества объекта"><td class="objc"><span class="obj-l">${catCell(o.cat)}<span class="obj-c">${codeBtn(o.code)}</span></span><small>${esc(o.name)}</small><small class="obj-inn">${o.inn ? innBtns([o.inn]) : 'ИНН не указан'}</small>${srcLine(o)}</td>
+      ${shown.map(o => `<tr class="rowlink" data-act="obj" data-id="${esc(o.key)}" tabindex="0" title="Открыть вещества объекта"><td class="objc"><span class="obj-l">${catCell(o.cat)}<span class="obj-c">${codeBtn(o.code)}</span></span><small>${esc(o.name)}</small><small class="obj-inn">${o.inn ? innBtns([o.inn]) : 'ИНН не указан'}${o.innDiff ? ` <span class="pill warnp" title="ИНН в декларации отличается от реестра: ${esc(o.onInn)}">ИНН ≠ реестр</span>` : ''}</small>${srcLine(o)}</td>
         <td>${o.inReg ? (o.dateOut ? `исключён ${fmtDate(o.dateOut)}` : 'есть') + updCell(o.dateUpd, Y) : '<span class="pill fail">нет</span>'}</td>
         <td class="num">${o.dpNo ? esc(o.dpNo) : '<span class="pill fail">нет</span>'}</td>
         <td><span class="pill ${o.third[0]}">${esc(o.third[1])}</span>${o.dvNo ? `<small class="note blk">№ ${esc(o.dvNo)} · ${fmtDate(o.dvDate)}${o.dvUntil ? ' – ' + fmtDate(o.dvUntil) : ''}</small>` : ''}${o.cat === 'III' && o.pkNo ? `<small class="note blk">№ ${esc(o.pkNo)}</small>` : ''}</td>
@@ -2613,7 +2617,7 @@ function buildReportWorkbook(R, V, X = XLSX) {
   if (!V) sheet([['Декларация №', 'Организация', 'ИНН', 'Статус', 'Объектов I', 'Объектов II', 'Объектов III', 'Объектов IV', 'Ошибок', 'Предупреждений', 'Принята', 'Отклонена', 'На проверке'],
     ...R.decls.map(d => [d.no, d.orgs.join('; '), d.inns.join(', '), d.statuses.join(', '), ...['I', 'II', 'III', 'IV'].map(c => d.cats[c]?.n || 0), d.errors, d.warnings, accOf(d.no) ? 'в сервисе ' + fmtDT(accOf(d.no).at) : isAccFile(d) ? 'статус в файле' : '', rejOf(d.no) ? (rejOf(d.no).reason || 'без причины') + ' (' + fmtDT(rejOf(d.no).at) + ')' : '', revOf(d.no) ? (revOf(d.no).comment || 'без комментария') + ' (' + fmtDT(revOf(d.no).at) + ')' : ''])], [14, 40, 14, 20, 10, 10, 10, 10, 10, 14, 18, 40, 40], 'Декларации', true);
   sheet([['Категория', 'Код объекта', 'ИНН', 'Наименование', 'Декларации', 'В реестре', 'Дата исключения', 'Дата актуализации', 'Актуализация', 'ДПНВОС №', 'ДВОС / ПЭК / IV', 'ДВОС №', 'ДВОС дата подачи', 'ДВОС действует до', 'ПЭК №', 'ЗВ ДПНВОС', 'ЗВ ОНВОС', 'ЗВ ДВОС', 'ЗВ ПЭК', 'Ошибок', 'Предупреждений', 'Результат'],
-    ...objs.map(o => [o.cat, o.code, o.inn, o.name, o.decls.join(', '), o.inReg ? 'да' : 'нет', fmtDate(o.dateOut), fmtDate(o.dateUpd), UPD_TXT[updState(o.dateUpd, R.settings.year)] || '', o.dpNo || 'нет', o.third[1], o.dvNo, fmtDate(o.dvDate), fmtDate(o.dvUntil), o.hasPek ? (o.pkNo || 'есть') : 'нет', o.zv.DPNVOS ?? '', o.zv.ONVOS ?? '', o.zv.DVOS ?? '', o.zv.PEK ?? '', o.errors, o.warnings, o.errors || o.warnings ? 'есть замечания' : 'прошёл все проверки'])],
+    ...objs.map(o => [o.cat, o.code, o.inn, o.name, o.decls.join(', '), o.inReg ? 'да' : 'нет', fmtDate(o.dateOut), fmtDate(o.dateUpd), UPD_TXT[updState(o.dateUpd, R.settings.year)] || '', o.dpNo || 'нет', o.third[1], o.dvNo, fmtDate(o.dvDate), fmtDate(o.dvUntil), o.cat === 'III' ? (o.hasPek ? (o.pkNo || 'есть') : 'нет') : '', o.zv.DPNVOS ?? '', o.zv.ONVOS ?? '', o.zv.DVOS ?? '', o.zv.PEK ?? '', o.errors, o.warnings, o.errors || o.warnings ? 'есть замечания' : 'прошёл все проверки'])],
     [8, 19, 13, 40, 14, 9, 14, 14, 20, 12, 18, 12, 14, 14, 12, 9, 9, 9, 9, 9, 12, 20], 'Объекты', true);
   const limp = new Map(lines.map(l => [l.objKey + '|' + l.zvKey, l.imp]));
   sheet([['№', 'Уровень', 'Проверка', 'Категория', 'Код объекта', 'ИНН', 'Наименование объекта', 'Воздействие', 'Код ЗВ', 'Класс опасности', 'Наименование ЗВ', ...VCOLS.map(c => c[1]), 'Тип', 'Описание', 'Документ', 'Строка в файле'],
