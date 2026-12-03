@@ -1423,21 +1423,34 @@ function analyze(S) {
     }
     for (const o of objs.values()) if (o.pk) o.pk.rep = mergeLatest(o.pk.reports, latest);
   }
-  /* ноль в конце кода вещества в ДПНВОС: 15190 ↔ 1519, 03850 ↔ 0385 */
-  for (const o of objs.values()) if (o.dp) {
-    const other = new Set([...(o.on ? o.on.zv.keys() : []), ...(o.dv ? o.dv.rep.zv.keys() : []), ...(o.pk ? o.pk.rep.zv.keys() : [])]);
-    if (!other.size) continue;
-    for (const R of o.dp.reports.values()) for (const [k, e] of [...R.zv]) {
+  /* ноль в конце кода вещества: 15190 ↔ 1519, 03850 ↔ 0385 — во всех документах */
+  const stripTrail = (map, other) => {
+    for (const [k, e] of [...map]) {
       if (other.has(k) || k.length < 2 || !k.endsWith('0')) continue;
       const k2 = k.slice(0, -1).replace(/^0+(?=\d)/, '');
       if (!other.has(k2)) continue;
-      R.zv.delete(k);
-      const t = R.zv.get(k2);
+      map.delete(k);
+      const t = map.get(k2);
       if (t) { t.mass += e.mass; t.hasMass ||= e.hasMass; t.massEmpty ||= e.massEmpty; t.over += e.over; t.vrv += e.vrv; t.hasOver ||= e.hasOver; t.hasVrv ||= e.hasVrv; t.total += e.total; t.hasTotal ||= e.hasTotal; t.rows.push(...e.rows); t.air ||= e.air; t.water ||= e.water; }
-      else R.zv.set(k2, { ...e, dpCode: e.code });
+      else map.set(k2, { ...e, dpCode: e.code });
+    }
+  };
+  for (const o of objs.values()) {
+    const onZ = o.on ? o.on.zv : null, dvZ = o.dv ? o.dv.rep.zv : null, pkZ = o.pk ? o.pk.rep.zv : null;
+    if (o.dp) {
+      const other = new Set([...(onZ ? onZ.keys() : []), ...(dvZ ? dvZ.keys() : []), ...(pkZ ? pkZ.keys() : [])]);
+      if (other.size) for (const R of o.dp.reports.values()) stripTrail(R.zv, other);
+    }
+    if (o.pk) {
+      const other = new Set();
+      if (o.dp) for (const R of o.dp.reports.values()) for (const k of R.zv.keys()) other.add(k);
+      if (onZ) for (const k of onZ.keys()) other.add(k);
+      if (dvZ) for (const k of dvZ.keys()) other.add(k);
+      if (other.size) for (const R of o.pk.reports.values()) stripTrail(R.zv, other);
     }
   }
   for (const o of objs.values()) if (o.dp) o.dp.rep = mergeLatest(o.dp.reports, latest);
+  for (const o of objs.values()) if (o.pk) o.pk.rep = mergeLatest(o.pk.reports, latest);
   /* категория, активность, привязка к декларациям */
   const isActive = on => !(on.dateIn && on.dateIn > y1) && !(on.dateOut && on.dateOut < y0);
   const innReports = new Map(), declInfo = new Map();
