@@ -1330,7 +1330,7 @@ function analyze(S) {
     X.rows = X.rows.length ? X.rows.concat(rows) : rows; X.total += s.records.length;
   }
   const objs = new Map(), onByCode = new Map();
-  const keyOf = r => normCode(r.objectCode) + '|' + normInn(r.inn);
+  const keyOf = r => normCode(r.objectCode);   /* объект сопоставляется по коду; ИНН в разных выгрузках может отличаться форматом */
   const get = r => {
     const key = keyOf(r); let o = objs.get(key);
     if (!o) { o = { key, code: normCode(r.objectCode), inn: normInn(r.inn), name: '', org: '', on: null, dp: null, dv: null, pk: null, empty: {} }; objs.set(key, o); }
