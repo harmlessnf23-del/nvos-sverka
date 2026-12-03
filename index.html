@@ -1673,9 +1673,13 @@ function checkObject(o, M) {
     if (GROUP_BY_DP.has(z)) missing = missing.filter(d => d !== 'ONVOS' && d !== 'DVOS');
     if (!missing.length) continue;
     const onlyDp = missing.length === 1 && missing[0] === 'DPNVOS' && P.some(([d]) => d === 'ONVOS');
+    /* ПЭК — справочный документ (фактический контроль), содержит не все вещества:
+       отсутствие вещества в ПЭК или наличие только в ПЭК — предупреждение, а не ошибка */
+    const pekWarn = P.some(([d]) => d === 'PEK') && ((missing.length === 1 && missing[0] === 'PEK') || (missing.length === 2 && missing.includes('DPNVOS') && missing.includes('ONVOS')));
     out.push(f(o, '04', { ...zvInfo(P, z), vals: valsOf(o, P, z),
       ...(onlyDp ? { severity: 'warning', kind: 'Нет в ДПНВОС', kindCls: 'k-low', message: 'Вещество есть в реестре, но нет в декларации — возможно, по нему не начисляется плата' }
-                 : { severity: 'error', kind: 'Нет ЗВ', message: `Вещество отсутствует в: ${missing.map(short).join(', ')}` }) }));
+        : pekWarn ? { severity: 'warning', kind: 'Нет в ПЭК', kindCls: 'k-low', message: 'Вещество не совпадает с отчётом ПЭК (справочно)' }
+        : { severity: 'error', kind: 'Нет ЗВ', message: `Вещество отсутствует в: ${missing.map(short).join(', ')}` }) }));
   }
   /* 05 — массы */
   if (P.length >= 2) for (const z of unionZv(P)) {
