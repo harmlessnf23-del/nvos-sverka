@@ -1669,7 +1669,8 @@ function checkObject(o, M) {
   if (P.length >= 2) for (const z of unionZv(P)) {
     const wOnly = waterOnly(P, z);
     let missing = P.filter(([d, zv]) => !zv.has(z)).map(([d]) => d);
-    if (IGNORE_DPNVOS_MISSING.has(z) || GROUP_BY_ON.has(z)) missing = missing.filter(d => d !== 'DPNVOS');
+    if (IGNORE_DPNVOS_MISSING.has(z)) missing = [];
+    else if (GROUP_BY_ON.has(z)) missing = missing.filter(d => d !== 'DPNVOS');
     if (GROUP_BY_DP.has(z)) missing = missing.filter(d => d !== 'ONVOS' && d !== 'DVOS');
     if (!missing.length) continue;
     const onlyDp = missing.length === 1 && missing[0] === 'DPNVOS' && P.some(([d]) => d === 'ONVOS');
