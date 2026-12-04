@@ -2309,7 +2309,6 @@ function renderSummary(R) {
   const ws = wsFiltered(R);
   if (!SETTINGS.decl || SETTINGS.decl === '__none__' || !ws.some(d => d.no === SETTINGS.decl)) { SETTINGS.decl = ws[0]?.no || ''; state.cat = 'all'; state.imp = 'all'; }
   const docState = DOCS.map(d => `<li><span class="${slotState(d) === 'ok' ? 'y' : 'n'}" aria-hidden="true">${slotState(d) === 'ok' ? '✓' : '✗'}</span>${fileTitle(d)}<span class="sr">${slotState(d) === 'ok' ? ' загружен' : ' не загружен'}</span></li>`).join('');
-  const { html } = wsItemsHTML(R);
   $('#report').innerHTML = `<div class="report" style="gap:20px">
     <section class="kpis" aria-label="Итоги">
       <div class="kpi ringk"><div class="ring" style="background:conic-gradient(var(--mint) 0 ${pct}%, #E4E8EF ${pct}% 100%)" aria-hidden="true"><b>${pct}%</b></div>
@@ -2331,22 +2330,14 @@ function renderSummary(R) {
           <span class="sr">${r.e ? 'ошибки' : 'предупреждения'}</span></button>`; }).join('')}</div>
       <div class="plegend"><span><i class="psev e"></i>ошибки</span><span><i class="psev w"></i>предупреждения</span><span><i class="psev mix"></i>и то и другое</span><span class="pcat">II</span> — категории объектов</div>
     </section>` : ''}
-    <section class="card ws" aria-label="Рабочее место">
-      <div class="ws-list">
-        <div class="ws-head"><h2>Декларации <span class="note" id="ws-count">${ws.length.toLocaleString('ru-RU')}</span></h2>
-          <div class="segm" role="group" aria-label="Фильтр">${[['all', 'Все'], ['err', 'С замечаниями'], ['clean', 'Чистые']].map(([id, t]) => `<button type="button" data-act="wsf" data-id="${id}" aria-pressed="${state.wsf === id}">${t}</button>`).join('')}</div>
-          ${state.rule ? `<span class="rulechip" title="${esc(probLabel(R, state.rule))}"><span class="rc-t">${esc(probLabel(R, state.rule))}</span><button type="button" data-act="rule" data-id="${esc(state.rule)}" aria-label="Снять фильтр по проблеме">✕</button></span>` : ''}
-        </div>
-        <ul class="ws-items" id="ws-items">${html}</ul>
-        <button type="button" class="btn ghost small ws-more" data-act="nav" data-id="decls">Все декларации таблицей →</button>
-      </div>
+    <section class="card ws" aria-label="Декларация">
       <div class="ws-detail" id="ws-detail"></div>
     </section>
   </div>`;
   const V = currentView();
   if (V && !V.notFound) renderDeclCard($('#ws-detail'), R, V, '');
   else if (D.length && D.every(isDone)) $('#ws-detail').innerHTML = '<div class="empty-card"><b>Все декларации обработаны</b>Принятые, отклонённые и отправленные на проверку собраны в одноимённых разделах.<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button type="button" class="btn small" data-act="nav" data-id="accepted">Принятые</button><button type="button" class="btn small" data-act="nav" data-id="rejected">Отклонённые</button><button type="button" class="btn small" data-act="nav" data-id="review">На проверке</button></div></div>';
-  else $('#ws-detail').innerHTML = '<div class="empty-card"><b>Нет деклараций под фильтр</b>Измените фильтр слева.</div>';
+  else $('#ws-detail').innerHTML = '<div class="empty-card"><b>Нет деклараций для отображения</b>Откройте раздел «Декларации», чтобы выбрать нужную.</div>';
   updateExportBtn();
 }
 function renderAccepted(R) {
