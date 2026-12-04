@@ -94,6 +94,8 @@ svg{flex:none}
 .slot-h{display:flex;align-items:flex-start;gap:12px}
 .step{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;background:var(--surface-2);color:var(--muted);flex:none;margin-top:1px}
 .step.ok{background:#34C759;color:#fff}
+.step.ok svg path{stroke-dasharray:20;stroke-dashoffset:20;animation:draw .45s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
 .step.bad{background:var(--err-soft);color:var(--err)}
 .step.load{background:var(--accent-soft);color:var(--accent)}
 .slot-t{min-width:0;flex:1;display:flex;flex-direction:column}
@@ -132,9 +134,7 @@ svg{flex:none}
 @keyframes skel{100%{transform:translateX(100%)}}
 .prog .fill.det::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);transform:translateX(-100%);animation:shimmer 1.2s ease-in-out infinite}
 @keyframes shimmer{100%{transform:translateX(100%)}}
-.prog .track.indet .fill{width:40%;animation:indet 1.2s ease-in-out infinite}
-@keyframes indet{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
-@media (prefers-reduced-motion:reduce){.sk::after,.prog .fill.det::after,.prog .track.indet .fill{animation:none}}
+@media (prefers-reduced-motion:reduce){.sk::after,.prog .fill.det::after,.step.ok svg path{animation:none}}
 .errbox{background:var(--err-soft);color:var(--err);border-radius:var(--r-s);padding:9px 11px;font-size:13px}
 details{border-top:1px solid var(--line);padding-top:12px}
 summary{cursor:pointer;font-size:13px;color:var(--muted);font-weight:500;list-style:none;display:flex;align-items:center;gap:6px}
@@ -1231,7 +1231,7 @@ async function openFile(docId, file, saved) {
     slot.headerRow = saved && saved.headerRow >= 0 && saved.headerRow < 30 ? saved.headerRow : detectHeaderRow(slot.preview);
     slot.headers = headersOf(slot);
     /* до версии 48 у ПЭК по умолчанию брался столбец W (ПДВ), у ДПНВОС не было кода источника; до версии 57 у ПЭК не было даты подачи — такие сохранённые сопоставления пересобираются */
-    const oldPek = saved && ((baseOf(docId) === 'PEK' || baseOf(docId) === 'DPNVOS') && !(saved.mv >= 48) || docId === 'ONVOS' && !(saved.mv >= 49) || baseOf(docId) === 'DPNVOS' && !(saved.mv >= 56) || baseOf(docId) === 'PEK' && !(saved.mv >= 57));
+    const oldPek = saved && ((baseOf(docId) === 'PEK' || baseOf(docId) === 'DPNVOS') && !(saved.mv >= 48) || docId === 'ONVOS' && !(saved.mv >= 49) || baseOf(docId) === 'DPNVOS' && !(saved.mv >= 56) || baseOf(docId) === 'PEK' && !(saved.mv >= 58));
     slot.map = saved && saved.map && !oldPek ? savedMap(saved.map, slot.headers.length) : automap(docId, slot.headers);
     if (!saved) dbPutFile(docId, file);
     await loadRows(docId, slot);
@@ -1275,7 +1275,7 @@ async function loadRows(docId, slot) {
   for (let i = 0; i < n; i++) { const r = { _row: rowNums[i] }; if (imp) r._imp = imp; for (let k = 0; k < fields.length; k++) r[fields[k]] = getters[k](i); recs[i] = r; }
   colsData = null;
   slot.records = recs; slot.loading = null;
-  if (!slot.demo) dbPutCfg(docId, { name: slot.fileName, sheet: slot.sheet, headerRow: slot.headerRow, map: { ...slot.map }, mv: 57 });
+  if (!slot.demo) dbPutCfg(docId, { name: slot.fileName, sheet: slot.sheet, headerRow: slot.headerRow, map: { ...slot.map }, mv: 58 });
   touchDoc(docId); autoYear(); renderParams(); renderDeclBar(); renderSlots(); renderReport(); renderRunState();
 }
 async function reHead(docId, slot) {
@@ -2049,7 +2049,7 @@ function slotHTML(d, s, idx) {
   if (s.error) return `<article class="slot" data-doc="${d}">${head}${nameLine}<div class="errbox">${esc(s.error)}</div>
       <div class="file"><label class="btn small" for="${fid}">Выбрать другой файл</label>${fileInput(fid, d)}</div></article>`;
   if (s.loading || !s.headers) return `<article class="slot" data-doc="${d}">${head}${nameLine}
-      <div class="prog" id="prog-${d}"><span class="prog-lbl"><span class="lbl">${esc(s.loading?.label || 'Загрузка…')}</span></span><div class="skel" aria-hidden="true"><span class="sk sk1"></span><span class="sk sk2"></span><span class="sk sk3"></span></div><div class="track${s.loading?.p == null ? ' indet' : ''}"><div class="fill${s.loading?.p != null ? ' det' : ''}" style="width:${s.loading?.p != null ? Math.round(s.loading.p * 100) : 40}%"></div></div>
+      <div class="prog" id="prog-${d}"><span class="prog-lbl"><span class="lbl">${esc(s.loading?.label || 'Загрузка…')}</span></span><div class="skel" aria-hidden="true"><span class="sk sk1"></span><span class="sk sk2"></span><span class="sk sk3"></span></div>${s.loading?.p != null ? `<div class="track"><div class="fill det" style="width:${Math.round(s.loading.p * 100)}%"></div></div>` : ''}
       ${s.size > 20e6 ? '<span>Большой файл — чтение может занять до минуты.</span>' : ''}</div></article>`;
   const req = t.fields.filter(x => x.required), okReq = req.filter(x => s.map[x.key] != null).length;
   const mapped = t.fields.filter(x => s.map[x.key] != null).length;
@@ -2081,9 +2081,8 @@ function updateProgress(d) {
   const el = document.getElementById('prog-' + d), s = slotOf(d);
   if (!el || !s?.loading) return;
   el.querySelector('.lbl').textContent = s.loading.label;
-  const track = el.querySelector('.track'), fill = el.querySelector('.fill');
-  if (s.loading.p == null) { track.classList.add('indet'); fill.classList.remove('det'); fill.style.width = '40%'; }
-  else { track.classList.remove('indet'); fill.classList.add('det'); fill.style.width = Math.round(s.loading.p * 100) + '%'; }
+  const fill = el.querySelector('.fill');
+  if (fill && s.loading.p != null) fill.style.width = Math.round(s.loading.p * 100) + '%';
 }
 /* подпись столбца: «т/год» не разрывается на «т/» и «год» */
 const thl = t => esc(t).replace(/(\S)\/(\S)/g, '$1/\u2060$2');
