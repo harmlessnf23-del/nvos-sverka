@@ -831,7 +831,7 @@ const DOC_TYPES = {
     fld('zvCode',    'Код ЗВ', ['код зв', 'код загрязняющ', 'код вещества'], true),
     fld('zvName',    'Наименование ЗВ', ['наименование зв', 'загрязняющее вещество', 'наименование вещества']),
     fld('mass',      'Масса для сверки (НДВ/НДС), т', ['фактический выброс зв ндв', 'фактический сброс зв ндс', 'ндв тн', 'ндс', 'фактический выброс загрязняющ', 'фактический сброс загрязняющ'], true),
-    fld('massTotal', 'Фактический выброс/сброс всего, т', ['фактический выброс зв всего', 'фактический сброс зв всего']),
+    fld('massTotal', 'Фактический выброс/сброс всего (V), т', ['фактический выброс зв всего', 'фактический сброс зв всего'], false, 21),
     fld('massVrv',   'В пределах ВРВ/ВРС, т', ['фактический выброс зв в пределах врв', 'фактический сброс зв в пределах врс', 'в пределах врв', 'в пределах врс']),
     fld('massOver',  'Сверх лимита, т', ['фактический выброс сверх', 'фактический сброс сверх']),
     fld('section',   'Раздел / вид воздействия', ['раздел', 'вид воздействия', 'тип воздействия']),
@@ -884,13 +884,13 @@ const DOC_TYPES = {
 /* отдельные карточки загрузки: ДПНВОС и ПЭК — выбросы и сбросы разными файлами; реестр ОНВОС и ДВОС — общие.
    В сверке файлы выбросов и сбросов объединяются, у каждой строки остаётся пометка _imp (air / water). */
 const DPN_PREF = {
-  /* с выгрузки 12.2026 порядок столбцов одинаков для выбросов и сбросов: V - масса для сверки, Y - фактический выброс/сброс, Z - в пределах ВРВ/ВРС, AA - сверх лимита */
-  air: { mass: [21, 'Масса для сверки, т (V)'], massTotal: [24, 'Фактический выброс всего, т (Y)'], massVrv: [25, 'В пределах ВРВ, т (Z)'], massOver: [26, 'Сверх лимита, т (AA)'] },
-  water: { mass: [21, 'Масса для сверки, т (V)'], massTotal: [24, 'Фактический сброс всего, т (Y)'], massVrv: [25, 'В пределах ВРС, т (Z)'], massOver: [26, 'Сверх лимита, т (AA)'] },
+  air: { mass: [22, 'Масса для сверки, т (W)'], massVrv: [23, 'В пределах ВРВ, т (X)'], massOver: [24, 'Сверх лимита, т (Y)'] },
+  water: { mass: [23, 'Масса для сверки, т (X)'], massVrv: [24, 'В пределах ВРС, т (Y)'], massOver: [25, 'Сверх лимита, т (Z)'] },
 };
 for (const [b, imp, suf] of [['DPNVOS', 'air', 'A'], ['DPNVOS', 'water', 'W'], ['PEK', 'air', 'A'], ['PEK', 'water', 'W']])
   DOC_TYPES[b + '_' + suf] = { ...DOC_TYPES[b], base: b, imp, sub: imp === 'air' ? 'выбросы' : 'сбросы',
-    /* ДПНВОС: закрепленные столбцы из DPN_PREF (если такой столбец в файле есть, он важнее поиска по названию) */
+    /* ДПНВОС: масса для сверки — выбросы столбец W, сбросы столбец X (если такой столбец в файле есть, он важнее поиска по названию) */
+    /* для «Сверхлимита»: выбросы — X (в пределах ВРВ) и Y (сверх лимита), сбросы — Y (в пределах ВРС) и Z (сверх лимита) */
     fields: b === 'DPNVOS' ? DOC_TYPES[b].fields.map(f => { const P = DPN_PREF[imp][f.key]; return P ? { ...f, prefCol: P[0], label: P[1] } : f; }) : DOC_TYPES[b].fields };
 const baseOf = d => DOC_TYPES[d].base || d;
 const slotsOfBase = b => DOCS.filter(d => baseOf(d) === b);
@@ -1215,7 +1215,7 @@ async function openFile(docId, file, saved) {
     slot.headerRow = saved && saved.headerRow >= 0 && saved.headerRow < 30 ? saved.headerRow : detectHeaderRow(slot.preview);
     slot.headers = headersOf(slot);
     /* до версии 48 у ПЭК по умолчанию брался столбец W (ПДВ), у ДПНВОС не было кода источника — такие сохранённые сопоставления пересобираются */
-    const oldPek = saved && ((baseOf(docId) === 'PEK' || baseOf(docId) === 'DPNVOS') && !(saved.mv >= 48) || docId === 'ONVOS' && !(saved.mv >= 49) || baseOf(docId) === 'DPNVOS' && !(saved.mv >= 57));
+    const oldPek = saved && ((baseOf(docId) === 'PEK' || baseOf(docId) === 'DPNVOS') && !(saved.mv >= 48) || docId === 'ONVOS' && !(saved.mv >= 49) || baseOf(docId) === 'DPNVOS' && !(saved.mv >= 56));
     slot.map = saved && saved.map && !oldPek ? savedMap(saved.map, slot.headers.length) : automap(docId, slot.headers);
     if (!saved) dbPutFile(docId, file);
     await loadRows(docId, slot);
@@ -1259,7 +1259,7 @@ async function loadRows(docId, slot) {
   for (let i = 0; i < n; i++) { const r = { _row: rowNums[i] }; if (imp) r._imp = imp; for (let k = 0; k < fields.length; k++) r[fields[k]] = getters[k](i); recs[i] = r; }
   colsData = null;
   slot.records = recs; slot.loading = null;
-  if (!slot.demo) dbPutCfg(docId, { name: slot.fileName, sheet: slot.sheet, headerRow: slot.headerRow, map: { ...slot.map }, mv: 57 });
+  if (!slot.demo) dbPutCfg(docId, { name: slot.fileName, sheet: slot.sheet, headerRow: slot.headerRow, map: { ...slot.map }, mv: 56 });
   touchDoc(docId); autoYear(); renderParams(); renderDeclBar(); renderSlots(); renderReport(); renderRunState();
 }
 async function reHead(docId, slot) {
@@ -1513,7 +1513,7 @@ function zvInfo(P, z) {
   if (dp && dp.dpCode && dp.dpCode !== code) code = `${code} (ДПНВОС: ${dp.dpCode})`;
   return { zvCode: code ?? z, zvName: name, zvKey: z };
 }
-const VCOLS = [['DPNVOS', 'ДПНВОС V, т'], ['DPNVOS_VRV', 'ДПНВОС лимит, т'], ['DPNVOS_OVER', 'ДПНВОС сверх, т'], ['ONVOS', 'ОНВОС AE, т'], ['DVOS', 'ДВОС, т'], ['ONVOS_P', 'ОНВОС AD, г/с'], ['PEK', 'ПЭК X, г/с']];
+const VCOLS = [['DPNVOS', 'ДПНВОС W, т'], ['DPNVOS_VRV', 'ДПНВОС лимит, т'], ['DPNVOS_OVER', 'ДПНВОС сверх, т'], ['ONVOS', 'ОНВОС AE, т'], ['DVOS', 'ДВОС, т'], ['ONVOS_P', 'ОНВОС AD, г/с'], ['PEK', 'ПЭК X, г/с']];
 function valsOf(o, P, z) {
   /* значения показываются из всех документов объекта, даже если документ не участвует в сверке для его категории
      (например, ДВОС у объекта III категории) — вместо прочерка видно число */
@@ -1524,7 +1524,7 @@ function valsOf(o, P, z) {
     const e = zv.get(z);
     v[d] = !e ? (p ? { t: 'miss' } : { t: 'na' }) : (e.massEmpty && !e.hasMass) ? { t: 'empty' } : { t: 'num', n: e.mass };
   }
-  /* ДПНВОС: в пределах ВРВ/ВРС (Z) и сверх лимита (AA) — рядом с массой */
+  /* ДПНВОС: в пределах ВРВ/ВРС (выбросы X, сбросы Y) и сверх лимита (выбросы Y, сбросы Z) — рядом с массой */
   { const dz = (has('DPNVOS')?.[1] || own.DPNVOS)?.get(z);
     v.DPNVOS_VRV = !dz ? (v.DPNVOS.t === 'miss' ? { t: 'miss' } : { t: 'na' }) : dz.hasVrv ? { t: 'num', n: dz.vrv } : { t: 'na' };
     v.DPNVOS_OVER = !dz ? (v.DPNVOS.t === 'miss' ? { t: 'miss' } : { t: 'na' }) : dz.hasOver ? { t: 'num', n: dz.over } : { t: 'na' }; }
@@ -1700,7 +1700,7 @@ function checkObject(o, M) {
     const main = parts.find(x => x.sev === 'error') || parts[0];
     out.push(f(o, '05', { ...zvInfo(P, z), vals: valsOf(o, P, z), kind: main.kind, kindCls: main.cls || '', severity: parts.some(x => x.sev === 'error') ? 'error' : 'warning', message: parts.map(x => x.msg).join('; ') }));
   }
-  /* 05а — агрегированные вещества: масса ДПНВОС (столбец V) = сумме веществ ОНВОС и ДВОС */
+  /* 05а — агрегированные вещества: масса ДПНВОС (столбец W) = сумме веществ ОНВОС и ДВОС */
   for (const g of ZV_GROUPS) {
     const dp = o.dp?.rep.zv.get(g.dp);
     if (!dp) continue;
@@ -1761,8 +1761,8 @@ function buildLines(M, findings) {
   return lines;
 }
 const VALID = { full: ['ok', 'ДВОС: входит'], partial: ['warnp', 'ДВОС: частично'], expired: ['fail', 'ДВОС: истекла'], future: ['fail', 'ДВОС: подана позже'], nodate: ['fail', 'ДВОС: нет даты'] };
-/* «Общие данные»: суммы по объекту и по веществам — ОНВОС AE (т), ДПНВОС Y (т), ДВОС W (т), ПЭК W (т/год) */
-const TCOLS = [['ONVOS', 'ОНВОС AE, т'], ['DPNVOS', 'ДПНВОС Y, т'], ['DVOS', 'ДВОС W, т'], ['ONVOS_P', 'ОНВОС AD, г/с'], ['PEK', 'ПЭК X, г/с']];
+/* «Общие данные»: суммы по объекту и по веществам — ОНВОС AE (т), ДПНВОС V (т), ДВОС W (т), ПЭК W (т/год) */
+const TCOLS = [['ONVOS', 'ОНВОС AE, т'], ['DPNVOS', 'ДПНВОС V, т'], ['DVOS', 'ДВОС W, т'], ['ONVOS_P', 'ОНВОС AD, г/с'], ['PEK', 'ПЭК X, г/с']];
 /* ПЭК — только факт наличия отчёта за год: зелёная галочка / красный крестик */
 const ynCell = v => `<span class="yn ${v ? 'y' : 'n'}" title="${v ? 'Отчёт ПЭК за год есть' : 'Отчёта ПЭК за год нет'}">${v ? '✓' : '✗'}</span>`;
 function totalsOf(o) {
@@ -1902,14 +1902,21 @@ function closeActionModal() { $('#act-modal').hidden = true; actTarget = null; a
 function actModalError(msg) { const ta = $('#act-comment'), err = $('#act-err'); if (err) { err.textContent = msg; err.hidden = false; } ta.classList.add('bad'); ta.focus(); }
 $('#act-comment').addEventListener('input', () => { $('#act-comment').classList.remove('bad'); const err = $('#act-err'); if (err) err.hidden = true; });
 const isAccFile = d => isAccepted(d);
-const isRej = d => !!rejOf(d.no);
+const isRej = d => !!rejOf(d.no) || isRejFile(d);
 const isRev = d => !!revOf(d.no);
 const isAcc = d => !isRej(d) && !isRev(d) && (!!accOf(d.no) || isAccFile(d));
 const isDone = d => isAcc(d) || isRej(d) || isRev(d);
 function accRows(R) {
   const rows = new Map();
-  for (const a of accList()) if (!rejOf(a.no) && !revOf(a.no)) rows.set(a.no, { no: a.no, src: 'service', at: a.at, a, d: R?.decls.find(x => x.no === a.no) });
+  for (const a of accList()) { const d = R?.decls.find(x => x.no === a.no); if (!rejOf(a.no) && !revOf(a.no) && !(d && isRejFile(d))) rows.set(a.no, { no: a.no, src: 'service', at: a.at, a, d }); }
   if (R) for (const d of R.decls) if (isAccFile(d) && !rejOf(d.no) && !revOf(d.no) && !rows.has(d.no)) rows.set(d.no, { no: d.no, src: 'file', at: '', d });
+  return [...rows.values()];
+}
+/* отклонённые: в сервисе (с причиной) и по статусу «Отклонено» в файле ДПНВОС */
+function rejRows(R) {
+  const rows = new Map();
+  for (const r of rejList()) rows.set(r.no, { no: r.no, src: 'service', at: r.at, reason: r.reason, a: r, d: R?.decls.find(x => x.no === r.no) });
+  if (R) for (const d of R.decls) if (isRejFile(d) && !rejOf(d.no) && !rows.has(d.no)) rows.set(d.no, { no: d.no, src: 'file', at: '', reason: '', a: null, d });
   return [...rows.values()];
 }
 function unacceptDecl(no) { delete ACCEPTED[accKey(no)]; saveAccepted(); toast(`Декларация № ${no} возвращена в работу`); }
@@ -1935,7 +1942,7 @@ function renderNav() {
   const dots = `<span class="dots" aria-label="Загружено файлов: ${DOCS.filter(d => slotState(d) === 'ok').length} из ${DOCS.length}">${DOCS.map(d => `<i class="${slotState(d)}"></i>`).join('')}</span>`;
   el.innerHTML = item('summary', 'Стакан задач', '', !R) + item('decls', 'Декларации', R ? `<span class="cnt">${R.decls.length.toLocaleString('ru-RU')}</span>` : '', !R)
     + item('accepted', 'Принятые', R ? `<span class="cnt">${accRows(R).length.toLocaleString('ru-RU')}</span>` : '', !R)
-    + item('rejected', 'Отклонённые', R ? `<span class="cnt">${rejList().length.toLocaleString('ru-RU')}</span>` : '', !R)
+    + item('rejected', 'Отклонённые', R ? `<span class="cnt">${rejRows(R).length.toLocaleString('ru-RU')}</span>` : '', !R)
     + item('review', 'На проверке', R ? `<span class="cnt">${revList().length.toLocaleString('ru-RU')}</span>` : '', !R)
     + item('nodecl', 'Без декларации', R ? `<span class="cnt">${noDecl.toLocaleString('ru-RU')}</span>` : '', !R) + item('docs', 'Документы', dots);
 }
@@ -1949,7 +1956,7 @@ function renderTopbar() {
     decl: ['Декларация', `Отчётный год ${Y}`],
     nodecl: ['Без декларации', `Объекты, ИНН которых нет ни в одной декларации за ${Y}`],
     accepted: ['Принятые декларации', `Отчётный год ${Y} · принятые в сервисе (хранятся в этом браузере) и со статусом «Принято» в файле ДПНВОС`],
-    rejected: ['Отклонённые декларации', `Отчётный год ${Y} · отклонены в сервисе с указанием причины`],
+    rejected: ['Отклонённые декларации', `Отчётный год ${Y} · отклонены в сервисе и по статусу «Отклонено» в файле ДПНВОС`],
     review: ['На проверке', `Отчётный год ${Y} · отправлены на дополнительную проверку с комментарием`] };
   const [t, sub] = titles[p] || titles.docs;
   const crumb = { docs: 'Документы', summary: 'Стакан задач', decls: 'Декларации', decl: 'Декларации', nodecl: 'Без декларации', accepted: 'Принятые', rejected: 'Отклонённые', review: 'На проверке' }[p] || '';
@@ -2151,6 +2158,7 @@ function renderDeclCard(box, R, V, stale) {
         <div class="note">${D ? `${esc(D.orgs.join('; ') || 'организация не указана')} · ${innBtns(D.inns)} · отчётный период ${esc(D.years.join(', ') || '—')} · ${esc(D.statuses.join(', ') || 'статус не указан')} · объектов в декларации: ${D.declared}, всего в сверке: ${objs.length}` : `Действующие объекты реестра, ДВОС и ПЭК, ИНН которых нет ни в одной декларации за ${R.settings.year} — ${objs.length}`}</div></div>
         <div class="decl-acts">${D ? (rev ? `<span class="pill upd acc-pill" title="Отправлена на дополнительную проверку">⟳ На проверке ${esc(fmtDT(rev.at))}</span><button class="btn small" data-act="unreview" data-id="${esc(D.no)}">Вернуть в работу</button><span class="note blk" style="flex-basis:100%">Комментарий: ${esc(rev.comment) || 'не указан'}</span>`
           : rej ? `<span class="pill fail acc-pill" title="Отклонена в сервисе">✕ Отклонена ${esc(fmtDT(rej.at))}</span><button class="btn small" data-act="unreject" data-id="${esc(D.no)}">Вернуть в работу</button><span class="note blk" style="flex-basis:100%">Причина: ${esc(rej.reason) || 'не указана'}</span>`
+          : isRejFile(D) ? `<span class="pill fail acc-pill" title="В загруженном ДПНВОС у декларации статус «Отклонено»">✕ Отклонена (статус в файле ДПНВОС)</span>`
             : (isAccFile(D) && !accOf(D.no) ? `<span class="pill ok acc-pill" title="В загруженном ДПНВОС у декларации статус «Принято»">✓ Принята (статус в файле ДПНВОС)</span>` : accOf(D.no) ? `<span class="pill ok acc-pill" title="Принята в сервисе">✓ Принята ${esc(fmtDT(accOf(D.no).at))}</span><button class="btn small" data-act="unaccept" data-id="${esc(D.no)}">Вернуть в работу</button>`
               : `<button class="btn primary" data-act="accept" data-id="${esc(D.no)}">${ICON.check}Принять декларацию</button>`) + `<button class="btn" data-act="reject" data-id="${esc(D.no)}">Отклонить</button><button class="btn" data-act="review" data-id="${esc(D.no)}">На доп. проверку</button>`) : ''}
         <button class="btn" data-act="export" data-scope="decl">${DL_ICON}${D ? 'Отчёт по декларации' : 'Отчёт .xlsx'}</button></div></div>
@@ -2227,6 +2235,8 @@ function ruleStats(R) {
 const probLabel = (R, key) => ruleStats(R).list.find(r => r.id === key)?.label || key;
 /* статус «Принято»: декларация скрывается, если все её статусы — «Принято» (не «Не принято») */
 const isAccepted = d => d.statuses.length > 0 && d.statuses.every(x => /принят/i.test(x) && !/не\s*принят/i.test(x));
+/* статус «Отклонено»/«Отклонён»: декларация считается отклонённой — уходит из общего списка в «Отклонённые» */
+const isRejFile = d => (d?.statuses?.length || 0) > 0 && d.statuses.some(x => /отклон/i.test(x));
 const hasIssues = d => d.errors || d.warnings;
 const DSORT = { issues: ['Сначала с замечаниями', (a, b) => b.errors - a.errors || b.warnings - a.warnings || (num(a.no) || 0) - (num(b.no) || 0)],
   clean: ['Сначала без замечаний', (a, b) => (!!hasIssues(a)) - (!!hasIssues(b)) || a.errors - b.errors || a.warnings - b.warnings || (num(a.no) || 0) - (num(b.no) || 0)],
@@ -2323,24 +2333,24 @@ function renderAccepted(R) {
   </div>`;
   updateExportBtn();
 }
-/* список отклонённых в сервисе — для раздела «Отклонённые» */
+/* список отклонённых — в сервисе и по статусу «Отклонено» в файле ДПНВОС */
 function renderRejected(R) {
   const q = state.listQ.trim().toLowerCase();
-  const all = rejList().map(r => ({ ...r, d: R.decls.find(x => x.no === r.no) }));
-  const list = all.filter(x => !q || [x.no, (x.d ? x.d.inns : x.inns || []).join(' '), (x.d ? x.d.orgs : x.orgs || []).join(' ')].join(' ').toLowerCase().includes(q))
-    .sort((a, b) => (b.at || '').localeCompare(a.at || '') || (num(a.no) || 0) - (num(b.no) || 0));
+  const all = rejRows(R), nSvc = all.filter(x => x.src === 'service').length, nFile = all.length - nSvc;
+  const list = all.filter(x => { const d = x.d, a = x.a || {}; return !q || [x.no, (d ? d.inns : a.inns || []).join(' '), (d ? d.orgs : a.orgs || []).join(' ')].join(' ').toLowerCase().includes(q); })
+    .sort((a, b) => (a.src === b.src ? 0 : a.src === 'service' ? -1 : 1) || (b.at || '').localeCompare(a.at || '') || (num(a.no) || 0) - (num(b.no) || 0));
   $('#report').innerHTML = `<div class="report">
-    <div class="filters acc-bar"><span class="note">Отклонено в сервисе: <b>${all.length.toLocaleString('ru-RU')}</b> · причина хранится в этом браузере</span><span class="dfl-sp"></span>
+    <div class="filters acc-bar"><span class="note">Отклонено в сервисе: <b>${nSvc.toLocaleString('ru-RU')}</b> · статус «Отклонено» в файле ДПНВОС: <b>${nFile.toLocaleString('ru-RU')}</b></span><span class="dfl-sp"></span>
       ${all.length ? `<button type="button" class="btn primary small" data-act="rej-export">${DL_ICON}Скачать список отклонённых (.xlsx)</button>` : ''}</div>
     ${list.length ? `<div class="fwrap"><table class="ftbl"><thead><tr><th>Декларация №</th><th>Организация / ИНН</th><th>Причина отклонения</th><th>Отклонена</th><th>Замечания сейчас</th><th><span class="sr">Действия</span></th></tr></thead><tbody>
-      ${list.map(x => { const d = x.d, e = d ? d.errors : x.errors, w = d ? d.warnings : x.warnings;
+      ${list.map(x => { const d = x.d, a = x.a || {}, e = d ? d.errors : a.errors, w = d ? d.warnings : a.warnings;
         return `<tr${d ? ` class="rowlink" data-act="open-decl" data-view="objects" data-id="${esc(x.no)}" tabindex="0"` : ''}><td class="num"><b>${declNoBtn(x.no)}</b>${d ? '' : '<small class="note blk">нет в загруженном ДПНВОС</small>'}</td>
-        <td>${esc((d ? d.orgs : x.orgs || []).join('; ') || '—')}<br>${innBtns(d ? d.inns : x.inns || [])}</td>
-        <td class="note">${esc(x.reason) || '<span class="note">без причины</span>'}</td>
-        <td class="num">${esc(fmtDT(x.at))}</td>
+        <td>${esc((d ? d.orgs : a.orgs || []).join('; ') || '—')}<br>${innBtns(d ? d.inns : a.inns || [])}</td>
+        <td class="note">${x.src === 'service' ? (esc(x.reason) || '<span class="note">без причины</span>') : '<span class="note">статус «Отклонено» в файле ДПНВОС</span>'}</td>
+        <td class="num">${x.src === 'service' ? esc(fmtDT(x.at)) : '<span class="note">—</span>'}</td>
         <td class="num">${e || w ? `${e ? `<span class="cnt-e" title="Ошибок">${e}</span> ` : ''}${w ? `<span class="cnt-w" title="Предупреждений">${w}</span>` : ''}` : '<span class="cnt-ok">✓</span>'}</td>
-        <td class="act">${d ? '<span class="rowbtn">Открыть</span> ' : ''}<button type="button" class="btn ghost small" data-act="unreject" data-id="${esc(x.no)}">Вернуть в работу</button></td></tr>`; }).join('')}
-    </tbody></table></div>` : `<div class="card empty-card"><b>Отклонённых деклараций за ${accYear()} год пока нет</b>Откройте декларацию, нажмите «Отклонить» и укажите причину — она появится здесь.</div>`}
+        <td class="act">${d ? '<span class="rowbtn">Открыть</span> ' : ''}${x.src === 'service' ? `<button type="button" class="btn ghost small" data-act="unreject" data-id="${esc(x.no)}">Вернуть в работу</button>` : ''}</td></tr>`; }).join('')}
+    </tbody></table></div>` : `<div class="card empty-card"><b>Отклонённых деклараций за ${accYear()} год пока нет</b>Откройте декларацию и нажмите «Отклонить» — она появится здесь. Декларации со статусом «Отклонено» в файле ДПНВОС попадают сюда автоматически.</div>`}
   </div>`;
   updateExportBtn();
 }
@@ -2378,12 +2388,12 @@ async function exportReview() {
   const t = new Date(), p = n => String(n).padStart(2, '0');
   await saveBlob(`Na_proverke_${accYear()}_${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())}.xlsx`, blob, 'На_проверке', 'Список на проверке');
 }
-/* список отклонённых в сервисе — выгрузка .xlsx с причинами */
+/* список отклонённых — выгрузка .xlsx: в сервисе и по статусу «Отклонено» в файле ДПНВОС */
 async function exportRejected() {
   const R = state.result; if (!R || (!downloads && inClaude)) return;
-  const rows = rejList();
+  const rows = rejRows(R);
   const aoa = [['Номер отчёта', 'ИНН', 'Наименование организации', 'Отчётный период', 'Причина отклонения', 'Отклонена', 'Ошибок сейчас', 'Предупреждений сейчас'],
-    ...rows.map(r => { const d = R.decls.find(x => x.no === r.no); return [/^\d{1,15}$/.test(r.no) ? Number(r.no) : r.no, (d ? d.inns : r.inns || []).join(', '), (d ? d.orgs : r.orgs || []).join('; '), r.year, r.reason, fmtDT(r.at), d ? d.errors : r.errors, d ? d.warnings : r.warnings]; })];
+    ...rows.map(x => { const d = x.d, a = x.a || {}; return [/^\d{1,15}$/.test(x.no) ? Number(x.no) : x.no, (d ? d.inns : a.inns || []).join(', '), (d ? d.orgs : a.orgs || []).join('; '), x.src === 'service' ? a.year : (d ? d.years.join(', ') : ''), x.src === 'service' ? a.reason : 'статус «Отклонено» в файле ДПНВОС', x.src === 'service' ? fmtDT(x.at) : '', d ? d.errors : a.errors, d ? d.warnings : a.warnings]; })];
   const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(aoa);
   ws['!cols'] = [14, 14, 44, 10, 60, 18, 12, 14].map(w => ({ wch: w })); if (aoa.length > 1) ws['!autofilter'] = { ref: `A1:H${aoa.length}` };
   XLSX.utils.book_append_sheet(wb, ws, 'Отклонённые');
@@ -2595,7 +2605,7 @@ function buildReportWorkbook(R, V, X = XLSX) {
     sheet([['Код ЗВ', 'Класс опасности', 'Наименование вещества', ...TCOLS.map(c => c[1]), 'Объектов'], ['Итого', '', '', ...TCOLS.map(c => totText(A.sum[c[0]])), objs.length],
       ...A.list.map(x => [x.code, hazOf(x.z), x.name, ...TCOLS.map(c => totText(x.v[c[0]])), x.objs.size])], [10, 10, 44, ...TCOLS.map(() => 14), 10], 'Общие данные', true); }
   if (!V) sheet([['Декларация №', 'Организация', 'ИНН', 'Статус', 'Объектов I', 'Объектов II', 'Объектов III', 'Объектов IV', 'Ошибок', 'Предупреждений', 'Принята', 'Отклонена', 'На проверке'],
-    ...R.decls.map(d => [d.no, d.orgs.join('; '), d.inns.join(', '), d.statuses.join(', '), ...['I', 'II', 'III', 'IV'].map(c => d.cats[c]?.n || 0), d.errors, d.warnings, accOf(d.no) ? 'в сервисе ' + fmtDT(accOf(d.no).at) : isAccFile(d) ? 'статус в файле' : '', rejOf(d.no) ? (rejOf(d.no).reason || 'без причины') + ' (' + fmtDT(rejOf(d.no).at) + ')' : '', revOf(d.no) ? (revOf(d.no).comment || 'без комментария') + ' (' + fmtDT(revOf(d.no).at) + ')' : ''])], [14, 40, 14, 20, 10, 10, 10, 10, 10, 14, 18, 40, 40], 'Декларации', true);
+    ...R.decls.map(d => [d.no, d.orgs.join('; '), d.inns.join(', '), d.statuses.join(', '), ...['I', 'II', 'III', 'IV'].map(c => d.cats[c]?.n || 0), d.errors, d.warnings, accOf(d.no) ? 'в сервисе ' + fmtDT(accOf(d.no).at) : isAccFile(d) ? 'статус в файле' : '', rejOf(d.no) ? (rejOf(d.no).reason || 'без причины') + ' (' + fmtDT(rejOf(d.no).at) + ')' : isRejFile(d) ? 'статус в файле' : '', revOf(d.no) ? (revOf(d.no).comment || 'без комментария') + ' (' + fmtDT(revOf(d.no).at) + ')' : ''])], [14, 40, 14, 20, 10, 10, 10, 10, 10, 14, 18, 40, 40], 'Декларации', true);
   sheet([['Категория', 'Код объекта', 'ИНН', 'Наименование', 'Декларации', 'В реестре', 'Дата исключения', 'Дата актуализации', 'Актуализация', 'ДПНВОС №', 'ДВОС / ПЭК / IV', 'ДВОС №', 'ДВОС дата подачи', 'ДВОС действует до', 'ПЭК №', 'ЗВ ДПНВОС', 'ЗВ ОНВОС', 'ЗВ ДВОС', 'ЗВ ПЭК', 'Ошибок', 'Предупреждений', 'Результат'],
     ...objs.map(o => [o.cat, o.code, o.inn, o.name, o.decls.join(', '), o.inReg ? 'да' : 'нет', fmtDate(o.dateOut), fmtDate(o.dateUpd), UPD_TXT[updState(o.dateUpd, R.settings.year)] || '', o.dpNo || 'нет', o.third[1], o.dvNo, fmtDate(o.dvDate), fmtDate(o.dvUntil), o.hasPek ? (o.pkNo || 'есть') : 'нет', o.zv.DPNVOS ?? '', o.zv.ONVOS ?? '', o.zv.DVOS ?? '', o.zv.PEK ?? '', o.errors, o.warnings, o.errors || o.warnings ? 'есть замечания' : 'прошёл все проверки'])],
     [8, 19, 13, 40, 14, 9, 14, 14, 20, 12, 18, 12, 14, 14, 12, 9, 9, 9, 9, 9, 12, 20], 'Объекты', true);
