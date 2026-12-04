@@ -831,7 +831,7 @@ const DOC_TYPES = {
     fld('zvCode',    'Код ЗВ', ['код зв', 'код загрязняющ', 'код вещества'], true),
     fld('zvName',    'Наименование ЗВ', ['наименование зв', 'загрязняющее вещество', 'наименование вещества']),
     fld('mass',      'Масса для сверки (НДВ/НДС), т', ['фактический выброс зв ндв', 'фактический сброс зв ндс', 'ндв тн', 'ндс', 'фактический выброс загрязняющ', 'фактический сброс загрязняющ'], true),
-    fld('massTotal', 'Фактический выброс/сброс всего (V), т', ['фактический выброс зв всего', 'фактический сброс зв всего'], false, 21),
+    fld('massTotal', 'Фактический выброс/сброс всего, т', ['фактический выброс зв всего', 'фактический сброс зв всего']),
     fld('massVrv',   'В пределах ВРВ/ВРС, т', ['фактический выброс зв в пределах врв', 'фактический сброс зв в пределах врс', 'в пределах врв', 'в пределах врс']),
     fld('massOver',  'Сверх лимита, т', ['фактический выброс сверх', 'фактический сброс сверх']),
     fld('section',   'Раздел / вид воздействия', ['раздел', 'вид воздействия', 'тип воздействия']),
@@ -884,13 +884,13 @@ const DOC_TYPES = {
 /* отдельные карточки загрузки: ДПНВОС и ПЭК — выбросы и сбросы разными файлами; реестр ОНВОС и ДВОС — общие.
    В сверке файлы выбросов и сбросов объединяются, у каждой строки остаётся пометка _imp (air / water). */
 const DPN_PREF = {
-  air: { mass: [22, 'Масса для сверки, т (W)'], massVrv: [23, 'В пределах ВРВ, т (X)'], massOver: [24, 'Сверх лимита, т (Y)'] },
-  water: { mass: [23, 'Масса для сверки, т (X)'], massVrv: [24, 'В пределах ВРС, т (Y)'], massOver: [25, 'Сверх лимита, т (Z)'] },
+  /* с выгрузки 12.2026 порядок столбцов одинаков для выбросов и сбросов: V - масса для сверки, Y - фактический выброс/сброс, Z - в пределах ВРВ/ВРС, AA - сверх лимита */
+  air: { mass: [21, 'Масса для сверки, т (V)'], massTotal: [24, 'Фактический выброс всего, т (Y)'], massVrv: [25, 'В пределах ВРВ, т (Z)'], massOver: [26, 'Сверх лимита, т (AA)'] },
+  water: { mass: [21, 'Масса для сверки, т (V)'], massTotal: [24, 'Фактический сброс всего, т (Y)'], massVrv: [25, 'В пределах ВРС, т (Z)'], massOver: [26, 'Сверх лимита, т (AA)'] },
 };
 for (const [b, imp, suf] of [['DPNVOS', 'air', 'A'], ['DPNVOS', 'water', 'W'], ['PEK', 'air', 'A'], ['PEK', 'water', 'W']])
   DOC_TYPES[b + '_' + suf] = { ...DOC_TYPES[b], base: b, imp, sub: imp === 'air' ? 'выбросы' : 'сбросы',
-    /* ДПНВОС: масса для сверки — выбросы столбец W, сбросы столбец X (если такой столбец в файле есть, он важнее поиска по названию) */
-    /* для «Сверхлимита»: выбросы — X (в пределах ВРВ) и Y (сверх лимита), сбросы — Y (в пределах ВРС) и Z (сверх лимита) */
+    /* ДПНВОС: закрепленные столбцы из DPN_PREF (если такой столбец в файле есть, он важнее поиска по названию) */
     fields: b === 'DPNVOS' ? DOC_TYPES[b].fields.map(f => { const P = DPN_PREF[imp][f.key]; return P ? { ...f, prefCol: P[0], label: P[1] } : f; }) : DOC_TYPES[b].fields };
 const baseOf = d => DOC_TYPES[d].base || d;
 const slotsOfBase = b => DOCS.filter(d => baseOf(d) === b);
@@ -1215,7 +1215,7 @@ async function openFile(docId, file, saved) {
     slot.headerRow = saved && saved.headerRow >= 0 && saved.headerRow < 30 ? saved.headerRow : detectHeaderRow(slot.preview);
     slot.headers = headersOf(slot);
     /* до версии 48 у ПЭК по умолчанию брался столбец W (ПДВ), у ДПНВОС не было кода источника — такие сохранённые сопоставления пересобираются */
-    const oldPek = saved && ((baseOf(docId) === 'PEK' || baseOf(docId) === 'DPNVOS') && !(saved.mv >= 48) || docId === 'ONVOS' && !(saved.mv >= 49) || baseOf(docId) === 'DPNVOS' && !(saved.mv >= 56));
+    const oldPek = saved && ((baseOf(docId) === 'PEK' || baseOf(docId) === 'DPNVOS') && !(saved.mv >= 48) || docId === 'ONVOS' && !(saved.mv >= 49) || baseOf(docId) === 'DPNVOS' && !(saved.mv >= 57));
     slot.map = saved && saved.map && !oldPek ? savedMap(saved.map, slot.headers.length) : automap(docId, slot.headers);
     if (!saved) dbPutFile(docId, file);
     await loadRows(docId, slot);
@@ -1259,7 +1259,7 @@ async function loadRows(docId, slot) {
   for (let i = 0; i < n; i++) { const r = { _row: rowNums[i] }; if (imp) r._imp = imp; for (let k = 0; k < fields.length; k++) r[fields[k]] = getters[k](i); recs[i] = r; }
   colsData = null;
   slot.records = recs; slot.loading = null;
-  if (!slot.demo) dbPutCfg(docId, { name: slot.fileName, sheet: slot.sheet, headerRow: slot.headerRow, map: { ...slot.map }, mv: 56 });
+  if (!slot.demo) dbPutCfg(docId, { name: slot.fileName, sheet: slot.sheet, headerRow: slot.headerRow, map: { ...slot.map }, mv: 57 });
   touchDoc(docId); autoYear(); renderParams(); renderDeclBar(); renderSlots(); renderReport(); renderRunState();
 }
 async function reHead(docId, slot) {
@@ -1513,7 +1513,7 @@ function zvInfo(P, z) {
   if (dp && dp.dpCode && dp.dpCode !== code) code = `${code} (ДПНВОС: ${dp.dpCode})`;
   return { zvCode: code ?? z, zvName: name, zvKey: z };
 }
-const VCOLS = [['DPNVOS', 'ДПНВОС W, т'], ['DPNVOS_VRV', 'ДПНВОС лимит, т'], ['DPNVOS_OVER', 'ДПНВОС сверх, т'], ['ONVOS', 'ОНВОС AE, т'], ['DVOS', 'ДВОС, т'], ['ONVOS_P', 'ОНВОС AD, г/с'], ['PEK', 'ПЭК X, г/с']];
+const VCOLS = [['DPNVOS', 'ДПНВОС V, т'], ['DPNVOS_VRV', 'ДПНВОС лимит, т'], ['DPNVOS_OVER', 'ДПНВОС сверх, т'], ['ONVOS', 'ОНВОС AE, т'], ['DVOS', 'ДВОС, т'], ['ONVOS_P', 'ОНВОС AD, г/с'], ['PEK', 'ПЭК X, г/с']];
 function valsOf(o, P, z) {
   /* значения показываются из всех документов объекта, даже если документ не участвует в сверке для его категории
      (например, ДВОС у объекта III категории) — вместо прочерка видно число */
@@ -1524,7 +1524,7 @@ function valsOf(o, P, z) {
     const e = zv.get(z);
     v[d] = !e ? (p ? { t: 'miss' } : { t: 'na' }) : (e.massEmpty && !e.hasMass) ? { t: 'empty' } : { t: 'num', n: e.mass };
   }
-  /* ДПНВОС: в пределах ВРВ/ВРС (выбросы X, сбросы Y) и сверх лимита (выбросы Y, сбросы Z) — рядом с массой */
+  /* ДПНВОС: в пределах ВРВ/ВРС (Z) и сверх лимита (AA) — рядом с массой */
   { const dz = (has('DPNVOS')?.[1] || own.DPNVOS)?.get(z);
     v.DPNVOS_VRV = !dz ? (v.DPNVOS.t === 'miss' ? { t: 'miss' } : { t: 'na' }) : dz.hasVrv ? { t: 'num', n: dz.vrv } : { t: 'na' };
     v.DPNVOS_OVER = !dz ? (v.DPNVOS.t === 'miss' ? { t: 'miss' } : { t: 'na' }) : dz.hasOver ? { t: 'num', n: dz.over } : { t: 'na' }; }
@@ -1700,7 +1700,7 @@ function checkObject(o, M) {
     const main = parts.find(x => x.sev === 'error') || parts[0];
     out.push(f(o, '05', { ...zvInfo(P, z), vals: valsOf(o, P, z), kind: main.kind, kindCls: main.cls || '', severity: parts.some(x => x.sev === 'error') ? 'error' : 'warning', message: parts.map(x => x.msg).join('; ') }));
   }
-  /* 05а — агрегированные вещества: масса ДПНВОС (столбец W) = сумме веществ ОНВОС и ДВОС */
+  /* 05а — агрегированные вещества: масса ДПНВОС (столбец V) = сумме веществ ОНВОС и ДВОС */
   for (const g of ZV_GROUPS) {
     const dp = o.dp?.rep.zv.get(g.dp);
     if (!dp) continue;
@@ -1761,8 +1761,8 @@ function buildLines(M, findings) {
   return lines;
 }
 const VALID = { full: ['ok', 'ДВОС: входит'], partial: ['warnp', 'ДВОС: частично'], expired: ['fail', 'ДВОС: истекла'], future: ['fail', 'ДВОС: подана позже'], nodate: ['fail', 'ДВОС: нет даты'] };
-/* «Общие данные»: суммы по объекту и по веществам — ОНВОС AE (т), ДПНВОС V (т), ДВОС W (т), ПЭК W (т/год) */
-const TCOLS = [['ONVOS', 'ОНВОС AE, т'], ['DPNVOS', 'ДПНВОС V, т'], ['DVOS', 'ДВОС W, т'], ['ONVOS_P', 'ОНВОС AD, г/с'], ['PEK', 'ПЭК X, г/с']];
+/* «Общие данные»: суммы по объекту и по веществам — ОНВОС AE (т), ДПНВОС Y (т), ДВОС W (т), ПЭК W (т/год) */
+const TCOLS = [['ONVOS', 'ОНВОС AE, т'], ['DPNVOS', 'ДПНВОС Y, т'], ['DVOS', 'ДВОС W, т'], ['ONVOS_P', 'ОНВОС AD, г/с'], ['PEK', 'ПЭК X, г/с']];
 /* ПЭК — только факт наличия отчёта за год: зелёная галочка / красный крестик */
 const ynCell = v => `<span class="yn ${v ? 'y' : 'n'}" title="${v ? 'Отчёт ПЭК за год есть' : 'Отчёта ПЭК за год нет'}">${v ? '✓' : '✗'}</span>`;
 function totalsOf(o) {
