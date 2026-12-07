@@ -675,6 +675,98 @@ html{scrollbar-color:#CBD5E0 transparent}
   .main{margin:12px;padding:16px}
   .sbar{position:static;padding:10px 16px;gap:6px 16px}
 }
+
+/* ================= ред. 3: улучшения по разбору дизайна ================= */
+/* 4. строка параметров ниже и не закреплена - больше места под данные */
+.pbar{position:static;min-height:52px;padding:6px 24px}
+.pbar .pf select,.pbar .pf input,.pbar #btn-run{height:36px}
+
+/* 7. итоги: полоска прогресса вместо колец */
+.kpi{min-height:0}
+.kpi .big small{font-size:14px;font-weight:400;color:var(--ink-m);letter-spacing:0}
+.pbar-t{height:6px;border-radius:3px;background:#E2E8F0;overflow:hidden;margin:4px 0 2px}
+.pbar-t i{display:block;height:100%;border-radius:3px;background:var(--acc)}
+
+/* 2. очередь слева, карточка справа */
+.ws{display:flex;align-items:stretch;padding:0;overflow:visible}
+.ws-list{flex:0 0 320px;width:320px;border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+.ws-head{display:flex;flex-direction:column;gap:10px;padding:16px 16px 10px}
+.ws-head h2{font-size:16px;line-height:24px;font-weight:600;display:flex;align-items:center;gap:8px}
+.ws-head .cnt{min-width:24px;height:20px;padding:0 7px;border-radius:10px;background:#E2E8F0;color:var(--ink-h);font-size:12px;font-weight:600;display:inline-grid;place-items:center;font-variant-numeric:tabular-nums}
+.ws-head .segm{flex-wrap:wrap}
+.rulechip{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;max-width:100%;height:28px;padding:0 4px 0 10px;border-radius:4px;background:var(--acc-soft);color:var(--acc-text);font-size:13px;font-weight:500}
+.rulechip .rc-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rulechip button{all:unset;cursor:pointer;width:22px;height:22px;border-radius:4px;display:grid;place-items:center}
+.rulechip button:hover{background:var(--acc-100)}
+.rulechip button:focus-visible{outline:2px solid var(--acc)}
+.ws-items{list-style:none;margin:0;padding:4px 12px 8px;display:flex;flex-direction:column;gap:8px;overflow:auto;max-height:calc(100vh - 240px);min-height:240px}
+.ws-items .empty{padding:24px 8px;color:var(--ink-m);text-align:center}
+.ws-item{all:unset;box-sizing:border-box;width:100%;display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
+.ws-item:hover{border-color:var(--line-2);background:var(--surface-2)}
+.ws-item[aria-current="true"]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:#fff}
+.ws-item:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ws-item .wi{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.ws-item .wi-top{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
+.ws-item .no{font-size:15px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.ws-item .org{font-size:13px;line-height:18px;color:var(--ink-h);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ws-item .ct{display:inline-flex;gap:4px;flex:none;padding-top:2px}
+.ws-more{margin:4px 12px 14px;align-self:flex-start}
+.ws-detail{flex:1;min-width:0;padding:20px 24px 24px}
+/* до 1600px очередь - лентой над карточкой: карточка и ее таблицы на всю ширину */
+@media (max-width:1600px){
+  .ws{flex-direction:column}
+  .ws-list{flex:none;width:auto;border-right:0;border-bottom:1px solid var(--line)}
+  .ws-head{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 16px}
+  .ws-items{flex-direction:row;max-height:none;min-height:0;overflow-x:auto;overflow-y:hidden;padding:4px 16px 12px;scroll-snap-type:x proximity}
+  .ws-items>li{flex:0 0 248px;scroll-snap-align:start}
+  .ws-items>li.note,.ws-items>li.empty{flex-basis:auto;align-self:center}
+  .ws-item{height:100%}
+  .ws-more{margin:0 16px 12px}
+  .ws-detail{padding:16px}
+}
+/* вкладки карточки на узком экране прокручиваются, а не раздвигают страницу */
+.tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+
+/* 5. шапка карточки - подписанные поля */
+.dfacts{display:grid;grid-template-columns:minmax(200px,2fr) repeat(4,minmax(0,1fr));gap:12px 24px;margin:12px 0 0}
+.dfacts div{min-width:0}
+.dfacts dt{font-size:13px;line-height:16px;color:var(--ink-m);margin-bottom:4px}
+.dfacts dd{margin:0;font-size:14px;line-height:20px;color:var(--ink);overflow-wrap:anywhere}
+.dfacts dd .cpy{margin-left:-7px}
+@media (max-width:1280px){.dfacts{grid-template-columns:repeat(3,minmax(0,1fr))}.dfacts .df-org{grid-column:1 / -1}}
+@media (max-width:560px){.dfacts{grid-template-columns:1fr 1fr}}
+
+/* 6. переход к декларации - стрелка вместо кнопки в каждой строке */
+.rowgo{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:6px;color:#A0AEC0;vertical-align:middle}
+tr.rowlink:hover .rowgo,tr.rowlink:focus-visible .rowgo{color:var(--acc-text);background:var(--acc-soft)}
+.ftbl td.act{white-space:nowrap}
+
+/* 9. кнопки копирования: область нажатия не меньше 24 px при прежнем виде */
+.cpy{position:relative}
+.cpy::after{content:"";position:absolute;inset:-5px -3px}
+
+/* 8. документы компактнее */
+.slot{padding:16px}
+.drop{min-height:0;padding:14px 12px;gap:4px}
+.type .slot.is-empty,.type .slot.is-empty .drop{flex:none}
+.slot.reg{align-items:start}
+.type-h p{min-height:0}
+.types{gap:16px}
+
+/* 1. широкие таблицы помещаются: перенос в заголовках, уже отступы */
+.ftbl th{white-space:normal}
+.ftbl th.vh{min-width:56px}
+.ftbl th,.ftbl td{padding-left:8px;padding-right:8px}
+.ftbl td.v{padding-left:6px;padding-right:6px}
+.ftbl td.note,.ftbl td.desc{min-width:120px}
+
+/* 12. на телефоне меню - выпадающая панель под шапкой, а не три строки над страницей */
+@media (max-width:900px){
+  .rail{position:fixed;top:var(--hh);left:0;right:0;z-index:40;max-height:calc(100vh - var(--hh));overflow:auto;border-bottom:1px solid var(--rule);box-shadow:0 12px 24px rgba(11,31,51,.14)}
+  .nav{flex-direction:column}
+  .pbar{padding:8px 16px}
+}
 </style>
 
 </head>
@@ -1469,7 +1561,7 @@ function zvInfo(P, z) {
   if (dp && dp.dpCode && dp.dpCode !== code) code = `${code} (ДПНВОС: ${dp.dpCode})`;
   return { zvCode: code ?? z, zvName: name, zvKey: z };
 }
-const VCOLS = [['DPNVOS', 'ДПНВОС W, т'], ['DPNVOS_VRV', 'ДПНВОС лимит, т'], ['DPNVOS_OVER', 'ДПНВОС сверх, т'], ['ONVOS', 'ОНВОС AE, т'], ['DVOS', 'ДВОС, т'], ['ONVOS_P', 'ОНВОС AD, г/с'], ['PEK', 'ПЭК X, г/с']];
+const VCOLS = [['DPNVOS', 'ДПНВОС V, т'], ['DPNVOS_VRV', 'ДПНВОС лимит, т'], ['DPNVOS_OVER', 'ДПНВОС сверх, т'], ['ONVOS', 'ОНВОС AE, т'], ['DVOS', 'ДВОС, т'], ['ONVOS_P', 'ОНВОС AD, г/с'], ['PEK', 'ПЭК X, г/с']];
 function valsOf(o, P, z) {
   /* значения показываются из всех документов объекта, даже если документ не участвует в сверке для его категории
      (например, ДВОС у объекта III категории) — вместо прочерка видно число */
@@ -1897,7 +1989,7 @@ function renderNav() {
   const item = (id, label, extra, dis) => `<li><button type="button" data-act="nav" data-id="${id}" ${cur(id)} ${dis ? 'disabled title="Сначала запустите проверку"' : `title="${label}"`}>${NAV_ICON[id]}<span class="nl">${label}</span>${extra || ''}</button></li>`;
   const okN = DOCS.filter(d => slotState(d) === 'ok').length;
   const dots = `<span class="cnt" title="Загружено файлов: ${okN} из ${DOCS.length}">${okN} / ${DOCS.length}</span>`;
-  el.innerHTML = item('summary', 'Стакан задач', '', !R) + item('decls', 'Декларации', R ? `<span class="cnt">${R.decls.length.toLocaleString('ru-RU')}</span>` : '', !R)
+  el.innerHTML = item('summary', 'Стакан задач', '', !R) + item('decls', 'Декларации', R ? `<span class="cnt" title="В работе: без принятых, отклонённых и отправленных на проверку">${R.decls.filter(d => !isDone(d)).length.toLocaleString('ru-RU')}</span>` : '', !R)
     + item('accepted', 'Принятые', R ? `<span class="cnt">${accRows(R).length.toLocaleString('ru-RU')}</span>` : '', !R)
     + item('rejected', 'Отклонённые', R ? `<span class="cnt">${rejRows(R).length.toLocaleString('ru-RU')}</span>` : '', !R)
     + item('review', 'На проверке', R ? `<span class="cnt">${revList().length.toLocaleString('ru-RU')}</span>` : '', !R)
@@ -2145,7 +2237,8 @@ function renderDeclCard(box, R, V, stale) {
     <div class="decl-card">
       <div class="decl-h"><div><div class="crumb">${D ? 'Декларация о плате за НВОС' : 'Объекты природопользователей без декларации'}</div>
         <h2>${D ? '№ ' + declNoBtn(D.no) : 'Без декларации'}</h2>
-        <div class="note">${D ? `${esc(D.orgs.join('; ') || 'организация не указана')} · ${innBtns(D.inns)} · отчётный период ${esc(D.years.join(', ') || '—')} · ${D.statuses.length ? stChip(D.statuses) : 'статус не указан'} · объектов в декларации: ${D.declared}, всего в сверке: ${objs.length}` : `Действующие объекты реестра, ДВОС и ПЭК, ИНН которых нет ни в одной декларации за ${R.settings.year} — ${objs.length}`}</div></div>
+        ${D ? `<dl class="dfacts"><div class="df-org"><dt>Организация</dt><dd>${esc(D.orgs.join('; ') || 'не указана')}</dd></div><div><dt>ИНН</dt><dd>${innBtns(D.inns).replace(/>ИНН /g, '>')}</dd></div><div><dt>Отчётный период</dt><dd>${esc(D.years.join(', ') || '—')}</dd></div><div><dt>Статус в ДПНВОС</dt><dd>${D.statuses.length ? stChip(D.statuses) : 'не указан'}</dd></div><div><dt>Объектов</dt><dd>${D.declared} в декларации · ${objs.length} в сверке</dd></div></dl>` : ''}
+        <div class="note">${D ? '' : `Действующие объекты реестра, ДВОС и ПЭК, ИНН которых нет ни в одной декларации за ${R.settings.year} — ${objs.length}`}</div></div>
         <div class="decl-acts">${D ? (rev ? `<span class="pill upd acc-pill" title="Отправлена на дополнительную проверку">⟳ На проверке ${esc(fmtDT(rev.at))}</span><button class="btn small" data-act="unreview" data-id="${esc(D.no)}">Вернуть в работу</button><span class="note blk" style="flex-basis:100%">Комментарий: ${esc(rev.comment) || 'не указан'}</span>`
           : rej ? `<span class="pill fail acc-pill" title="Отклонена в сервисе">✕ Отклонена ${esc(fmtDT(rej.at))}</span><button class="btn small" data-act="unreject" data-id="${esc(D.no)}">Вернуть в работу</button><span class="note blk" style="flex-basis:100%">Причина: ${esc(rej.reason) || 'не указана'}</span>`
           : isRejFile(D) ? `<span class="pill fail acc-pill" title="В загруженном ДПНВОС у декларации статус «Отклонено»">✕ Отклонена (статус в файле ДПНВОС)</span>`
@@ -2246,7 +2339,7 @@ function wsItemsHTML(R) {
   const list = wsFiltered(R), shown = list.slice(0, 200);
   if (!list.length) return { html: '<li class="empty">Ничего не найдено.</li>', list };
   return { list, html: shown.map(d => `<li><button type="button" class="ws-item" data-act="ws-open" data-id="${esc(d.no)}" aria-current="${SETTINGS.decl === d.no}">
-    <span class="wi"><span class="no">${esc(d.no)}</span><span class="org">${esc(d.orgs.join('; ') || 'организация не указана')}</span></span>
+    <span class="wi"><span class="wi-top"><span class="no">${esc(d.no)}</span>${stChip(d.statuses)}</span><span class="org">${esc(d.orgs.join('; ') || 'организация не указана')}</span></span>
     <span class="ct">${d.errors ? `<span class="cnt-e" title="Ошибок">${d.errors}</span>` : ''}${d.warnings ? `<span class="cnt-w" title="Предупреждений">${d.warnings}</span>` : ''}${!d.errors && !d.warnings ? '<span class="cnt-ok">✓</span>' : ''}</span></button></li>`).join('')
     + (list.length > shown.length ? `<li class="note" style="padding:8px 12px">Показано ${shown.length} из ${list.length.toLocaleString('ru-RU')} — уточните поиск или откройте «Декларации»</li>` : '') };
 }
@@ -2258,7 +2351,7 @@ function renderWsList() {
 function renderSummary(R) {
   const D = R.decls, clean = D.filter(d => !d.errors && !d.warnings).length, withE = D.filter(d => d.errors).length, withW = D.filter(d => d.warnings).length;
   const errs = R.findings.filter(x => x.severity === 'error').length, pct = D.length ? Math.round(clean / D.length * 100) : 0;
-  const nAccS = D.filter(isAcc).length, accPct = D.length ? Math.round(nAccS / D.length * 100) : 0;
+  const nAccS = D.filter(isAcc).length, nRej = D.filter(isRej).length, nRev = D.filter(d => isRev(d) && !isAcc(d)).length, nDone = D.filter(isDone).length, donePct = D.length ? Math.round(nDone / D.length * 100) : 0;
   const RS = ruleStats(R), top = RS.list.slice(0, 10), max = Math.max(1, ...top.map(r => r.n));
   if (state.rule && !RS.list.some(r => r.id === state.rule)) state.rule = '';
   const ws = wsFiltered(R);
@@ -2266,12 +2359,22 @@ function renderSummary(R) {
   const docState = DOCS.map(d => `<li><span class="${slotState(d) === 'ok' ? 'y' : 'n'}" aria-hidden="true">${slotState(d) === 'ok' ? '✓' : '✗'}</span>${fileTitle(d)}<span class="sr">${slotState(d) === 'ok' ? ' загружен' : ' не загружен'}</span></li>`).join('');
   $('#report').innerHTML = `<div class="report" style="gap:20px">
     <section class="kpis" aria-label="Итоги">
-      <div class="kpi ringk"><div><div class="lbl">Без замечаний</div><div class="big">${clean.toLocaleString('ru-RU')}</div><div class="sub">из ${D.length.toLocaleString('ru-RU')} деклараций</div></div>
-        <div class="ring" style="background:conic-gradient(var(--acc) 0 ${pct}%, var(--ring-track) ${pct}% 100%)" aria-hidden="true"><b>${pct}%</b></div></div>
+      <div class="kpi prgk"><div class="lbl">Обработано</div><div class="big">${nDone.toLocaleString('ru-RU')}<small> из ${D.length.toLocaleString('ru-RU')}</small></div>
+        <div class="pbar-t" aria-hidden="true"><i style="width:${donePct}%"></i></div><div class="sub">принято ${nAccS.toLocaleString('ru-RU')} · отклонено ${nRej.toLocaleString('ru-RU')} · на проверке ${nRev.toLocaleString('ru-RU')}</div></div>
       <div class="kpi errk"><div class="lbl"><i style="background:var(--err)"></i>Ошибки</div><div class="big">${errs.toLocaleString('ru-RU')}</div><div class="sub">в ${withE.toLocaleString('ru-RU')} декларациях</div></div>
       <div class="kpi warnk"><div class="lbl"><i class="tri" style="background:var(--warn-fill)"></i>Предупреждения</div><div class="big">${(R.findings.length - errs).toLocaleString('ru-RU')}</div><div class="sub">в ${withW.toLocaleString('ru-RU')} декларациях</div></div>
-      <div class="kpi ringk okk"><div><div class="lbl">Принятые</div><div class="big">${nAccS.toLocaleString('ru-RU')}</div><div class="sub">из ${D.length.toLocaleString('ru-RU')} деклараций</div><button type="button" class="btn ghost small" data-act="nav" data-id="accepted" style="margin:2px 0 0 -10px;white-space:nowrap">Открыть →</button></div>
-        <div class="ring" style="background:conic-gradient(var(--acc) 0 ${accPct}%, var(--ring-track) ${accPct}% 100%)" aria-hidden="true"><b>${accPct}%</b></div></div>
+      <div class="kpi prgk"><div class="lbl">Без замечаний</div><div class="big">${clean.toLocaleString('ru-RU')}<small> из ${D.length.toLocaleString('ru-RU')}</small></div>
+        <div class="pbar-t" aria-hidden="true"><i style="width:${pct}%"></i></div><div class="sub">${pct}% деклараций</div></div>
+    </section>
+    <section class="card ws" aria-label="Очередь деклараций">
+      <div class="ws-list">
+        <div class="ws-head"><h2>Очередь <span class="cnt" id="ws-count">${ws.length.toLocaleString('ru-RU')}</span></h2>
+          <div class="segm" role="group" aria-label="Отбор очереди">${[['all', 'Все'], ['err', 'С замечаниями'], ['clean', 'Чистые']].map(([id, l]) => `<button type="button" data-act="wsf" data-id="${id}" aria-pressed="${state.wsf === id}">${l}</button>`).join('')}</div>
+          ${state.rule ? `<span class="rulechip"><span class="rc-t">${esc(RS.list.find(r => r.id === state.rule)?.label || state.rule)}</span><button type="button" data-act="rule" data-id="${esc(state.rule)}" aria-label="Снять отбор по проблеме"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>` : ''}</div>
+        <ul class="ws-items" id="ws-items"></ul>
+        <button type="button" class="btn ghost small ws-more" data-act="nav" data-id="decls">Все декларации таблицей →</button>
+      </div>
+      <div class="ws-detail" id="ws-detail"></div>
     </section>
     ${top.length ? `<section class="card probs-card" aria-labelledby="probs-h">
       <div class="probs-h"><h2 id="probs-h">Главные проблемы</h2></div>
@@ -2285,10 +2388,8 @@ function renderSummary(R) {
           <span class="sr">${r.e ? 'ошибки' : 'предупреждения'}</span></button>`; }).join('')}</div>
       <div class="plegend"><span><i class="psev e"></i>ошибки</span><span><i class="psev w"></i>предупреждения</span><span><i class="psev mix"></i>и то и другое</span><span class="pcat">II</span> — категории объектов</div>
     </section>` : ''}
-    <section class="card ws" aria-label="Декларация">
-      <div class="ws-detail" id="ws-detail"></div>
-    </section>
   </div>`;
+  renderWsList();
   const V = currentView();
   if (V && !V.notFound) renderDeclCard($('#ws-detail'), R, V, '');
   else if (D.length && D.every(isDone)) $('#ws-detail').innerHTML = '<div class="empty-card"><b>Все декларации обработаны</b>Принятые, отклонённые и отправленные на проверку собраны в одноимённых разделах.<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button type="button" class="btn small" data-act="nav" data-id="accepted">Принятые</button><button type="button" class="btn small" data-act="nav" data-id="rejected">Отклонённые</button><button type="button" class="btn small" data-act="nav" data-id="review">На проверке</button></div></div>';
@@ -2309,7 +2410,7 @@ function renderAccepted(R) {
         <td>${esc((d ? d.orgs : a.orgs || []).join('; ') || '—')}<br>${innBtns(d ? d.inns : a.inns || [])}</td>
         <td class="num">${x.src === 'service' ? `<span class="pill ok">в сервисе</span><small class="note blk">${esc(fmtDT(x.at))}</small>${d && (d.errors !== a.errors || d.warnings !== a.warnings) ? `<small class="note blk">при принятии: ${a.errors} ош., ${a.warnings} пред.</small>` : ''}` : '<span class="pill skip">статус в файле</span>'}</td>
         <td class="num">${e || w ? `${e ? `<span class="cnt-e" title="Ошибок">${e}</span> ` : ''}${w ? `<span class="cnt-w" title="Предупреждений">${w}</span>` : ''}` : '<span class="cnt-ok">✓</span>'}</td>
-        <td class="act">${d ? '<span class="rowbtn">Открыть</span> ' : ''}${x.src === 'service' ? `<button type="button" class="btn ghost small" data-act="unaccept" data-id="${esc(x.no)}">Вернуть в работу</button>` : ''}</td></tr>`; }).join('')}
+        <td class="act">${d ? '<span class="rowgo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>' : ''}${x.src === 'service' ? `<button type="button" class="btn ghost small" data-act="unaccept" data-id="${esc(x.no)}">Вернуть в работу</button>` : ''}</td></tr>`; }).join('')}
     </tbody></table></div>` : `<div class="card empty-card"><b>Принятых деклараций за ${accYear()} год пока нет</b>Откройте декларацию и нажмите «Принять декларацию» — она появится здесь и уйдёт из общего списка. Декларации со статусом «Принято» в файле ДПНВОС попадают сюда автоматически.</div>`}
   </div>`;
   updateExportBtn();
@@ -2330,7 +2431,7 @@ function renderRejected(R) {
         <td class="note">${x.src === 'service' ? (esc(x.reason) || '<span class="note">без причины</span>') : '<span class="note">статус «Отклонено» в файле ДПНВОС</span>'}</td>
         <td class="num">${x.src === 'service' ? esc(fmtDT(x.at)) : '<span class="note">—</span>'}</td>
         <td class="num">${e || w ? `${e ? `<span class="cnt-e" title="Ошибок">${e}</span> ` : ''}${w ? `<span class="cnt-w" title="Предупреждений">${w}</span>` : ''}` : '<span class="cnt-ok">✓</span>'}</td>
-        <td class="act">${d ? '<span class="rowbtn">Открыть</span> ' : ''}${x.src === 'service' ? `<button type="button" class="btn ghost small" data-act="unreject" data-id="${esc(x.no)}">Вернуть в работу</button>` : ''}</td></tr>`; }).join('')}
+        <td class="act">${d ? '<span class="rowgo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>' : ''}${x.src === 'service' ? `<button type="button" class="btn ghost small" data-act="unreject" data-id="${esc(x.no)}">Вернуть в работу</button>` : ''}</td></tr>`; }).join('')}
     </tbody></table></div>` : `<div class="card empty-card"><b>Отклонённых деклараций за ${accYear()} год пока нет</b>Откройте декларацию и нажмите «Отклонить» — она появится здесь. Декларации со статусом «Отклонено» в файле ДПНВОС попадают сюда автоматически.</div>`}
   </div>`;
   updateExportBtn();
@@ -2351,7 +2452,7 @@ function renderReview(R) {
         <td class="note">${esc(x.comment) || '<span class="note">без комментария</span>'}</td>
         <td class="num">${esc(fmtDT(x.at))}</td>
         <td class="num">${e || w ? `${e ? `<span class="cnt-e" title="Ошибок">${e}</span> ` : ''}${w ? `<span class="cnt-w" title="Предупреждений">${w}</span>` : ''}` : '<span class="cnt-ok">✓</span>'}</td>
-        <td class="act">${d ? '<span class="rowbtn">Открыть</span> ' : ''}<button type="button" class="btn ghost small" data-act="unreview" data-id="${esc(x.no)}">Вернуть в работу</button></td></tr>`; }).join('')}
+        <td class="act">${d ? '<span class="rowgo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>' : ''}<button type="button" class="btn ghost small" data-act="unreview" data-id="${esc(x.no)}">Вернуть в работу</button></td></tr>`; }).join('')}
     </tbody></table></div>` : `<div class="card empty-card"><b>На дополнительной проверке деклараций за ${accYear()} год пока нет</b>Откройте декларацию, нажмите «На доп. проверку» и укажите комментарий — она появится здесь.</div>`}
   </div>`;
   updateExportBtn();
@@ -2428,16 +2529,15 @@ function renderDeclList(R, stale) {
     <div class="filters dfilters">
       <div class="segm" role="group" aria-label="Замечания">${[['all', 'Все', base.length], ['err', 'С замечаниями', nI], ['clean', 'Без замечаний', nC]].map(([id, t, n]) => `<button type="button" data-act="dfl" data-id="${id}" aria-pressed="${state.dfl === id}">${t} <small>${n.toLocaleString('ru-RU')}</small></button>`).join('')}</div>
       <label for="dsort" class="sr">Сортировка</label><select id="dsort" aria-label="Сортировка">${Object.entries(DSORT).map(([k, [t]]) => `<option value="${k}" ${state.dsort === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
-      ${nAcc ? `<button type="button" class="btn ghost small" data-act="nav" data-id="accepted">Принятые: ${nAcc.toLocaleString('ru-RU')} →</button>` : ''}
       <span class="dfl-sp"></span>
       ${noDecl.length ? `<button class="btn small" data-act="open-decl" data-id="__none__">Объекты без декларации · ${noDecl.length.toLocaleString('ru-RU')}</button>` : ''}</div>
     ${state.top === 'summary' ? `<div class="fwrap"><table class="ftbl"><thead><tr><th>Декларация №</th><th>Организация / ИНН</th>${TCOLS.map(c => `<th class="vh">${thl(c[1])}</th>`).join('')}<th></th></tr></thead><tbody>
       ${shown.map(d => `<tr class="rowlink" data-act="open-decl" data-view="summary" data-id="${esc(d.no)}" tabindex="0"><td class="num"><b>${declNoBtn(d.no)}</b></td><td>${esc(d.orgs.join('; ') || '—')}<br>${innBtns(d.inns)}</td>
-        ${TCOLS.map(c => totCell(d.tot[c[0]], false)).join('')}<td class="act"><span class="rowbtn">По веществам</span></td></tr>`).join('')}
+        ${TCOLS.map(c => totCell(d.tot[c[0]], false)).join('')}<td class="act"><span class="rowgo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></td></tr>`).join('')}
     </tbody></table>${list.length > shown.length ? `<div class="empty">Показано ${shown.length} из ${list.length}. Уточните поиск.</div>` : ''}${!list.length ? '<div class="empty">Ничего не найдено.</div>' : ''}</div>` : `<div class="fwrap"><table class="ftbl"><thead><tr><th>Декларация №</th><th>Организация / ИНН</th><th>Статус</th>${CATS.slice(0, 4).map(c => `<th>${c}</th>`).join('')}<th>Замечания</th><th><span class="sr">Действие</span></th></tr></thead><tbody>
       ${shown.map(d => `<tr class="rowlink" data-act="open-decl" data-view="objects" data-id="${esc(d.no)}" tabindex="0"><td class="num"><b>${declNoBtn(d.no)}</b></td><td>${esc(d.orgs.join('; ') || '—')}<br>${innBtns(d.inns)}</td><td class="note">${esc(d.statuses.join(', '))}</td>
         ${CATS.slice(0, 4).map(c => `<td class="num">${d.cats[c] ? `${d.cats[c].n}${d.cats[c].e ? ` <span class="pill fail">${d.cats[c].e}</span>` : ''}` : '<span class="note">—</span>'}</td>`).join('')}
-        <td class="num">${d.errors || d.warnings ? `${d.errors ? `<span class="cnt-e" title="Ошибок">${d.errors}</span> ` : ''}${d.warnings ? `<span class="cnt-w" title="Предупреждений">${d.warnings}</span>` : ''}` : '<span class="cnt-ok">✓</span>'}</td><td class="act"><span class="rowbtn">Открыть</span></td></tr>`).join('')}
+        <td class="num">${d.errors || d.warnings ? `${d.errors ? `<span class="cnt-e" title="Ошибок">${d.errors}</span> ` : ''}${d.warnings ? `<span class="cnt-w" title="Предупреждений">${d.warnings}</span>` : ''}` : '<span class="cnt-ok">✓</span>'}</td><td class="act"><span class="rowgo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></td></tr>`).join('')}
     </tbody></table>${list.length > shown.length ? `<div class="empty">Показано ${shown.length} из ${list.length}. Уточните поиск.</div>` : ''}${!list.length ? '<div class="empty">Ничего не найдено.</div>' : ''}</div>`}
   </div>`;
   updateExportBtn();
@@ -2480,7 +2580,7 @@ function renderTable() {
     const srcsOf = l => !l.srcs ? null : state.imp === 'all' ? l.srcs : l.srcs.filter(x => impMatch(x.imp, state.imp));
     const list = W.lines.filter(l => impMatch(l.imp, state.imp) && (state.imp === 'all' || !l.srcs || srcsOf(l).length || !l.srcs.some(x => x.imp)) && (fl === 'all' || l.status === fl) && (!qq || [l.code, l.inn, l.name, l.zvCode, l.zvName, l.note, hazOf(l.zvKey) && hazOf(l.zvKey) + ' кл', ...(l.srcs || []).map(x => x.src)].join(' ').toLowerCase().includes(qq)));
     if (!list.length) { $('#findings').innerHTML = '<div class="empty">Под фильтр ничего не попало.</div>'; return; }
-    const head = `<thead><tr class="h1row"><th rowspan="2">Результат</th><th rowspan="2">Объект</th><th rowspan="2">ЗВ</th><th colspan="3" class="grp">ДПНВОС</th>${VCOLS.slice(3).map(c => `<th rowspan="2" class="vh">${thl(c[1])}</th>`).join('')}<th rowspan="2">Комментарий</th></tr><tr class="h2row">${VCOLS.slice(0, 3).map(c => `<th class="vh">${thl(c[1])}</th>`).join('')}</tr></thead>`;
+    const head = `<thead><tr class="h1row"><th rowspan="2">Результат</th><th rowspan="2">Объект</th><th rowspan="2">ЗВ</th><th colspan="3" class="grp">ДПНВОС</th>${VCOLS.slice(3).map(c => `<th rowspan="2" class="vh">${thl(c[1])}</th>`).join('')}<th rowspan="2">Комментарий</th></tr><tr class="h2row">${VCOLS.slice(0, 3).map(c => `<th class="vh">${thl(c[1].replace(/^ДПНВОС /, ''))}</th>`).join('')}</tr></thead>`;
     const pill = st => `<span class="pill ${LINE[st][0]}">${LINE_PILL[st]}</span>`;
     if (state.filter.grp === 'src') {
       /* группировка: объект → источник → вещества */
@@ -2520,7 +2620,7 @@ function renderTable() {
   const list = W.fnd.filter(x => (state.imp === 'all' || !x.zvKey || impMatch(W.lineImp.get(x.objKey + '|' + x.zvKey) ?? '', state.imp)) && (sev === 'all' || x.severity === sev) && (!qq || [x.objectCode, x.inn, x.zvCode, x.zvName, x.message, x.kind, x.ruleId].join(' ').toLowerCase().includes(qq)));
   if (!list.length) { $('#findings').innerHTML = `<div class="empty">${W.fnd.length ? 'Под фильтр ничего не попало.' : 'Замечаний нет.'}</div>`; return; }
   const shown = list.slice(0, 1500);
-  $('#findings').innerHTML = `<table class="ftbl"><thead><tr class="h1row"><th rowspan="2">Уровень</th><th rowspan="2">Объект</th><th rowspan="2">ЗВ</th><th colspan="3" class="grp">ДПНВОС</th>${VCOLS.slice(3).map(c => `<th rowspan="2" class="vh">${thl(c[1])}</th>`).join('')}<th rowspan="2">Описание</th></tr><tr class="h2row">${VCOLS.slice(0, 3).map(c => `<th class="vh">${thl(c[1])}</th>`).join('')}</tr></thead><tbody>
+  $('#findings').innerHTML = `<table class="ftbl"><thead><tr class="h1row"><th rowspan="2">Уровень</th><th rowspan="2">Объект</th><th rowspan="2">ЗВ</th><th colspan="3" class="grp">ДПНВОС</th>${VCOLS.slice(3).map(c => `<th rowspan="2" class="vh">${thl(c[1])}</th>`).join('')}<th rowspan="2">Описание</th></tr><tr class="h2row">${VCOLS.slice(0, 3).map(c => `<th class="vh">${thl(c[1].replace(/^ДПНВОС /, ''))}</th>`).join('')}</tr></thead><tbody>
     ${shown.map(x => `<tr class="${x.severity}${ignCls(x.zvKey)}"><td class="sev">${SEV[x.severity] === 'Предупреждение' ? 'Предупр.' : SEV[x.severity]}<small class="note blk mono" title="${esc(CHECKS[x.check])}">${esc(x.ruleId)}</small></td>
       <td class="obj">${codeBtn(x.objectCode)}<small>${esc(x.objectName || x.inn || '')}</small></td>
       <td class="zv">${zvCodeBtn(x.zvCode, x.zvName)}${hazTag(x.zvKey)}${ignTag(x.zvKey)}${zvNameBtn(x.zvName)}</td>
@@ -2787,7 +2887,7 @@ document.addEventListener('click', e => {
   else if (act === 'top') { state.top = el.dataset.id; renderReport(); }
   else if (act === 'run') runNow();
   else if (act === 'export') exportReport(el.dataset.scope);
-  else if (act === 'nav') goPage(el.dataset.id);
+  else if (act === 'nav') { goPage(el.dataset.id); if (innerWidth <= 900 && !state.railCollapsed) { state.railCollapsed = true; applyRail(); } }
   else if (act === 'rail') { state.railCollapsed = !state.railCollapsed; try { localStorage.setItem('sverka-rail', state.railCollapsed ? '1' : '0'); } catch (e) {} applyRail(); }
   else if (act === 'g-open') openFound(el.dataset.id);
   else if (act === 'g-all') showAllFound();
@@ -2807,7 +2907,7 @@ document.addEventListener('click', e => {
   else if (act === 'acc-export') exportAccepted();
   else if (act === 'dfl') { state.dfl = el.dataset.id; renderReport(); }
   else if (act === 'dcat') { const c = el.dataset.id; if (c === 'all') state.dcats = []; else state.dcats = state.dcats.includes(c) ? state.dcats.filter(x => x !== c) : [...state.dcats, c].sort((a, b) => CATS.indexOf(a) - CATS.indexOf(b)); saveListPrefs(); renderReport(); }
-  else if (act === 'rule') { state.rule = state.rule === el.dataset.id ? '' : el.dataset.id; if (state.rule && state.wsf === 'clean') state.wsf = 'all'; renderSummary(state.result); }
+  else if (act === 'rule') { state.rule = state.rule === el.dataset.id ? '' : el.dataset.id; if (state.rule && state.wsf === 'clean') state.wsf = 'all'; renderSummary(state.result); if (state.rule && el.closest('.probs')) document.querySelector('.ws')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   else if (act === 'decl-find') applyDecl($('#p-decl').value);
   else if (act === 'decl-clear') applyDecl('');
   else if (act === 'line') { const id = el.dataset.id; state.openLines.has(id) ? state.openLines.delete(id) : state.openLines.add(id); renderTable(); }
